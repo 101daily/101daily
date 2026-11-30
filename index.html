@@ -2489,6 +2489,188 @@ const ES=[
 ];
 const GERM=[['Ektoderm','Epidermis dan turunannya (rambut, kuku/tanduk, kelenjar), sistem saraf pusat dan perifer, lensa mata, krista neural (melanosit, ganglia).'],['Mesoderm','Otot, tulang, tulang rawan, jantung, pembuluh darah dan darah, ginjal, gonad dan saluran reproduksi, dermis.'],['Endoderm','Lapisan saluran pencernaan dan pernapasan, hati, pankreas, tiroid, kandung kemih.']];
 const CHICK=[['0 (telur dierami)','Blastoderm; primitive streak ± jam ke-16–18'],['1','Neurulasi, somit pertama, mulai pembentukan jantung'],['2','Jantung mulai berdetak (± jam ke-40–44); kantung optik'],['3','Amnion dan alantois; tunas sayap dan kaki'],['4','Mata berpigmen; embrio melengkung'],['6','Paruh dan jari mulai terbentuk'],['10','Folikel bulu terbentuk; paruh mengeras'],['14','Embrio berposisi kepala ke arah ujung tumpul telur'],['19–20','Kuning telur ditarik masuk; paru-paru mulai bernapas (pip internal)'],['21','Menetas']];
+/*EMBT-BEGIN*/
+/* ---------- materi tambahan embriologi: meiosis, pembelahan, blastosis ---------- */
+function embTeori(){
+  const sec=$('#tab-embrio');
+  sec.insertAdjacentHTML('beforeend',`<div id="et" class="et"><h2 style="margin:22px 0 4px">Materi Dasar: dari Sel Kelamin sampai Blastosis</h2>
+  <p class="muted" style="margin-top:0">Pilih topik, geser tahapnya, dan klik bagian yang bergambar. Ceritanya urut: sel kelamin dibuat (meiosis), zigot membelah (pembelahan), lalu terbentuk blastosis.</p>
+  <div class="bar eta" style="margin-bottom:10px"><button class="b on" data-k="mei">1 · Meiosis</button><button class="b" data-k="cle">2 · Pembelahan</button><button class="b" data-k="bla">3 · Blastosis &amp; ukuran</button><button class="b" data-k="qz">4 · Kuis</button></div>
+  <div class="layout"><div><div class="stage"><canvas id="et-cv" class="flat" width="700" height="380"></canvas>
+  <div class="bar" id="et-bar"></div></div></div><aside class="panel" id="et-info"></aside></div></div>`);
+  const cv=$('#et-cv'),c=cv.getContext('2d'),bar=$('#et-bar'),info=$('#et-info'),W=700,H=380;
+  const PINK='#e0457b',BLUE='#3c6fd1',CELL='#cfe3f7',CB='#4f86bf';
+  let tab='mei',st=0,sp='mamalia',zone=[],hot=[],selH=null,quiz=null;
+  const tx=(t,x,y,o={})=>{c.fillStyle=o.c||'#dfe9f5';c.font=(o.b?'bold ':'')+(o.s||13)+'px sans-serif';c.textAlign=o.a||'center';c.fillText(t,x,y);};
+  const cir=(x,y,r,f,s,lw=2)=>{c.beginPath();c.arc(x,y,r,0,7);if(f){c.fillStyle=f;c.fill();}if(s){c.strokeStyle=s;c.lineWidth=lw;c.stroke();}};
+  const ball=(x,y,r,a='#f3dfc0',b='#c9a46a')=>{const g=c.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=g;c.fill();c.strokeStyle='rgba(60,40,10,.45)';c.lineWidth=1.3;c.stroke();};
+  /* --- meiosis --- */
+  const chr=(x,y,L,ang,col,mode)=>{c.save();c.translate(x,y);c.rotate(ang);c.strokeStyle=col;c.lineCap='round';c.lineWidth=6;
+    if(mode==='I'){c.beginPath();c.moveTo(-L/2,0);c.lineTo(L/2,0);c.stroke();}
+    else if(mode==='V'){c.beginPath();c.moveTo(-L/2,-L*.28);c.lineTo(0,0);c.lineTo(-L/2,L*.28);c.stroke();}
+    else if(mode==='N'){c.lineWidth=2.5;c.beginPath();for(let i=-L/2;i<L/2;i+=4)c.lineTo(i,Math.sin(i*.7)*6);c.stroke();}
+    else{c.beginPath();c.moveTo(-L*.3,-L/2);c.lineTo(L*.3,L/2);c.moveTo(L*.3,-L/2);c.lineTo(-L*.3,L/2);c.stroke();cir(0,0,3,'#fff');}
+    c.restore();};
+  const MEI=[
+   ['Fase G2','Sel sudah menggandakan DNA. Inti punya nukleolus, dan sentriol (calon kutub pembelahan) sudah ganda. Belum ada kromosom yang tampak jelas.','Sel diploid (2n) bersiap: DNA sudah disalin, tapi belum dibagi.'],
+   ['Profase I awal','Selaput inti mulai hancur, kromosom memadat, dan benang spindel (mikrotubulus) mulai dibentuk dari sentriol.','Kromosom dari ayah (biru) dan ibu (merah) mencari pasangan serupa.'],
+   ['Profase I akhir','Kromosom homolog berpasangan erat (sinapsis) dan bertukar potongan lewat crossing over. Inilah sumber keragaman genetik gamet.','Pada oosit, tahap ini berhenti lama: bisa berbulan-bulan sampai bertahun-tahun, hingga pubertas dan lonjakan hormon.'],
+   ['Metafase I','Pasangan homolog berbaris di bidang tengah sel, masing-masing menghadap kutub yang berbeda.','Susunan ayah/ibu di bidang tengah acak, jadi kombinasinya selalu baru.'],
+   ['Anafase I','Yang berpisah adalah kromosom homolog, bukan kromatid. Tiap kutub menerima satu dari tiap pasang.','Di sini jumlah kromosom turun dari 2n menjadi n.'],
+   ['Telofase I','Sitoplasma membelah. Terbentuk dua sel dengan kromosom berkromatid ganda (X).','Pada oosit, pembelahan tidak sama besar: satu sel besar (oosit) dan satu sel kecil (badan kutub pertama).'],
+   ['Profase II','Tanpa replikasi DNA lagi, tiap sel menyiapkan pembelahan kedua; spindel dibentuk lagi.','Pada oosit, tahap ini berhenti di metafase II sampai terjadi pembuahan.'],
+   ['Metafase II','Kromosom (masing-masing dua kromatid) berbaris satu-satu di bidang tengah.','Mirip mitosis, tetapi sel hanya punya n kromosom.'],
+   ['Anafase II','Sentromer terbelah; kromatid saudara berpisah menuju kutub berlawanan.','Gagal pisah pada tahap ini (atau pada anafase I) disebut non-disjunction.'],
+   ['Telofase II','Selaput inti terbentuk lagi dan sitoplasma membelah: dari satu sel diploid lahir empat sel haploid.','Spermatogenesis menghasilkan 4 spermatozoa; oogenesis menghasilkan 1 ovum (dan badan kutub).']];
+  function meiosis(s){
+    c.fillStyle='#10202f';c.fillRect(0,0,W,H);const cy=170,R=120;
+    const sp2=(x,y,w,col='rgba(170,190,220,.7)')=>{c.strokeStyle=col;c.lineWidth=1;c.setLineDash([4,4]);for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(x-w,y);c.quadraticCurveTo(x,y+i*22,x+w,y);c.stroke();}c.setLineDash([]);};
+    const cent=(x,y)=>{cir(x,y,4,'#d9d9d9');cir(x+7,y+4,4,'#d9d9d9');};
+    const cellO=(x,y,r)=>{cir(x,y,r,CELL,CB,3);};
+    if(s===0){cellO(350,cy,R);cir(330,cy+10,58,'#b9c9e8','#6e86b8',1.5);cir(338,cy+2,10,'#222');cent(395,cy-70);
+      for(let i=0;i<5;i++)chr(310+i*14,cy+12+Math.sin(i*2)*20,34,i*.7,i%2?PINK:BLUE,'N');tx('nukleolus',284,cy-62);tx('inti',270,cy+58);tx('sentriol',420,cy-82);}
+    if(s===1){cellO(350,cy,R);cir(350,cy,60,'rgba(150,170,210,.35)','#6e86b8',1);cent(350-98,cy-6);cent(350+98,cy+6);sp2(350,cy,98);
+      [[-24,-22],[10,-30],[-20,18],[18,22]].forEach(([a,b],i)=>chr(350+a,cy+b,40,i*.9,i%2?PINK:BLUE,'I'));tx('selaput inti mulai hancur',350,cy+R+22,{s:12});}
+    if(s===2){cellO(350,cy,R);cent(350-102,cy);cent(350+102,cy);sp2(350,cy,102);
+      [-20,24].forEach((a,i)=>{chr(350+a,cy-8,52,.5,BLUE,'X');chr(350+a+12,cy-4,52,-.5,PINK,'X');});c.strokeStyle='#ffd24a';c.lineWidth=2;cir(350,cy-6,6,null,'#ffd24a',2);tx('crossing over / kiasma',350,cy+R+22,{s:12});}
+    if(s===3){cellO(350,cy,R);cent(350-104,cy);cent(350+104,cy);sp2(350,cy,104);
+      [-22,22].forEach((a,i)=>{chr(350-6,cy+a*1.2,54,0,i?PINK:BLUE,'X');chr(350+8,cy+a*1.2,54,0,i?BLUE:PINK,'X');});c.setLineDash([3,3]);c.strokeStyle='#8ab';c.beginPath();c.moveTo(350,cy-R);c.lineTo(350,cy+R);c.stroke();c.setLineDash([]);tx('bidang tengah (ekuator)',350,cy+R+22,{s:12});}
+    if(s===4){cellO(350,cy,R+8);cent(350-110,cy);cent(350+110,cy);sp2(350,cy,110);
+      [-24,24].forEach((a,i)=>{chr(270,cy+a,46,Math.PI/2*0+.3*(i?1:-1),BLUE,'X');chr(430,cy+a,46,-.3*(i?1:-1),PINK,'X');});}
+    if(s===5){const pr=100;cir(235,cy,pr,CELL,CB,3);cir(465,cy,pr,CELL,CB,3);[0,1].forEach(k=>{const x=k?465:235;cir(x+(k?20:-20),cy,50,'rgba(150,170,210,.35)','#6e86b8',1);[-22,22].forEach((a,i)=>chr(x+(k?18:-18),cy+a,42,.3,i?(k?PINK:BLUE):(k?PINK:BLUE),'X'));cent(x+(k?60:-60),cy);});tx('sitokinesis',350,cy+pr+26,{s:12});}
+    if(s>=6&&s<=7){[235,465].forEach((x,k)=>{cir(x,cy,100,CELL,CB,3);cir(x,cy,52,'rgba(150,170,210,.35)','#6e86b8',1);if(s===6){chr(x-14,cy-6,40,.4,BLUE,'X');chr(x+14,cy+8,40,-.4,PINK,'X');}else{chr(x-4,cy-22,44,Math.PI/2,BLUE,'X');chr(x+4,cy+22,44,Math.PI/2,PINK,'X');c.setLineDash([3,3]);c.strokeStyle='#8ab';c.beginPath();c.moveTo(x-80,cy);c.lineTo(x+80,cy);c.stroke();c.setLineDash([]);}cent(x-84,cy);cent(x+80,cy);});}
+    if(s===8){[235,465].forEach((x,k)=>{cir(x,cy,102,CELL,CB,3);cent(x,cy-90);cent(x,cy+88);[0,1].forEach(j=>{const yy=cy+(j?44:-44);chr(x-8,yy,36,Math.PI/2,j?PINK:BLUE,'V');chr(x+10,yy,36,Math.PI/2,j?BLUE:PINK,'V');});});}
+    if(s===9){[[170,110],[170,250],[530,110],[530,250]].forEach(([x,y],i)=>{cir(x,y,64,CELL,CB,3);cir(x,y,32,'rgba(150,170,210,.4)','#6e86b8',1);chr(x-6,y,22,1.2,i%2?PINK:BLUE,'I');chr(x+6,y,22,.5,i%2?BLUE:PINK,'I');});tx('4 sel haploid (n)',350,350,{b:1,s:14,c:'#ffd9a0'});c.strokeStyle='#8ab';c.lineWidth=1.5;[[250,110,450,110],[250,250,450,250]].forEach(a=>{c.beginPath();c.moveTo(a[0]+4,a[1]);c.lineTo(a[2]-4,a[3]);c.stroke();});}
+    tx(`${'ABCDEFGHIJ'[s]}. ${MEI[s][0]}`,350,28,{b:1,s:17,c:'#fff'});
+    cir(48,350,7,PINK);tx('kromosom ibu',60,354,{a:'left',s:12});cir(170,350,7,BLUE);tx('kromosom ayah',182,354,{a:'left',s:12});
+  }
+  /* --- pembelahan --- */
+  const lat=(n,r,cx,cy,jit=0)=>{const pts=[];for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++){const x=i*2*r*.98+(j%2?r*.98:0),y=j*r*1.7;pts.push([x,y,Math.hypot(x,y)]);}pts.sort((a,b)=>a[2]-b[2]);return pts.slice(0,n).map(p=>[cx+p[0],cy+p[1]]);};
+  const CLEA={
+   amphioxus:{n:'Amphioxus (kordata primitif)',st:['Zigot','2 sel','4 sel','8 sel','16 sel','Morula','Blastula (potongan)'],
+    tx:['Satu sel telur; kuning telur sedikit dan tersebar rata (isolesital).','Pembelahan holoblastik: seluruh sel membelah. Dua blastomer berukuran sama; alur pembelahan terlihat sebagai lekukan.','Pembelahan kedua tegak lurus yang pertama; empat blastomer hampir sama besar.','Pada pembelahan ketiga, empat sel di kutub animal sedikit lebih kecil daripada empat sel di kutub vegetal.','Perbedaan ukuran makin jelas: sel kutub animal lebih kecil.','Bola sel padat. Selisih ukuran sel antara kutub animal dan vegetal makin nyata.','Blastula: satu lapis sel mengelilingi rongga tengah, yaitu blastosel.']},
+   amfibi:{n:'Amfibi',st:['Zigot','2 sel','4 sel','8 sel','16 sel','Morula','Blastula (potongan)'],
+    tx:['Telur medialesital: kuning telur lebih banyak di kutub vegetal (bawah); kutub animal (atas) lebih gelap dan sedikit kuning telur.','Pembelahan holoblastik tapi tidak sama. Dua pembelahan pertama menghasilkan empat blastomer sama besar.','Empat blastomer sama besar; dua pembelahan pertama berjalan vertikal.','Pembelahan ketiga mendatar dan tidak di tengah: empat sel kecil di atas (sedikit kuning telur), empat sel besar di bawah (banyak kuning telur).','Sel kutub animal membelah lebih cepat daripada sel kutub vegetal.','Sel kecil di atas jauh lebih banyak daripada sel besar di bawah.','Blastula: lapisan sel kecil di kutub animal berperan besar membentuk embrio; sel besar berkuning telur di kutub vegetal terutama jadi sumber nutrisi.']},
+   unggas:{n:'Unggas (ayam)',st:['1 alur','2 alur','4 sel','Banyak sel','Blastoderm awal','Area pelusida & opaka'],
+    tx:['Oosit megalesital (kuning telur sangat banyak). Blastodisc berdiameter ± 3 mm menempel di kutub animal; pembelahan meroblastik diskoidal, terbatas pada blastodisc.','Alur pembelahan awal vertikal dan tidak mencapai tepi blastodisc; sel di tepi masih menyatu dengan sitoplasma tak terbagi.','Blastomer tersusun dalam satu bidang. Sel di tengah masih menempel pada kuning telur di bagian bawah.','Alur makin banyak; sel di tengah mulai terpisah dari kuning telur di bawahnya.','Kuning telur di bawah blastoderm mencair dan jernih: terbentuk rongga subgerminal. Proses ini terjadi selama perjalanan telur di saluran induk, ± 24–26 jam.','Blastoderm tersusun dari area pelusida di tengah (tipis, tembus cahaya) dan area opaka di tepi (sel besar yang mencerna kuning telur). Di area pelusida terbentuk epiblas dan hipoblas; tahap ini menandai akhir pembelahan dan awal gastrulasi.']},
+   mamalia:{n:'Mamalia',st:['Zigot','2 sel','4 sel','8 sel','Morula','Morula kompak','Blastosis'],
+    tx:['Zigot berada di dalam zona pelusida (cangkang glikoprotein). Kuning telur sangat sedikit sehingga pembelahannya holoblastik.','Pembelahan pertama bisa makan hingga ± 24 jam. Setelah itu pembelahan tidak serempak, sehingga bisa ada tahap 3, 5, 6, atau 7 blastomer.','Empat blastomer. Pembelahan terjadi di dalam zona pelusida sehingga sel makin kecil, ukuran embrio tetap.','Delapan blastomer masih terlihat bulat dan longgar. Setelah ini kontak antarsel menjadi penting.','Morula: bola sel padat dengan lapisan luar dan inti sel di tengah.','Kompaksi: sel-sel saling menekan dan gepeng; hubungan antarsel (tight junction) terbentuk. Tiap sel jadi punya sisi luar bebas dan sisi dalam bersentuhan. Dari sini ditentukan arah nasib sel.','Blastosis: lapisan luar menjadi trofoblas; sel di dalam menjadi massa sel dalam (ICM) yang menempel di satu sisi; rongga berisi cairan terbentuk berkat pompa natrium–kalium. Klik bagian yang berlabel.']}};
+  function cleavage(){
+    c.fillStyle='#10202f';c.fillRect(0,0,W,H);hot=[];const D=CLEA[sp];const s=st;
+    tx(D.n+' · '+D.st[s],350,28,{b:1,s:17,c:'#fff'});
+    if(sp==='mamalia'){const cx=350,cy=200,R=148;
+      cir(cx,cy,R,'rgba(210,190,150,.18)','#c9b48a',s===6?5:10);cir(cx,cy,R-9,null,'rgba(210,190,150,.35)',1);
+      const rr=[96,62,60,43,30,30][s];
+      if(s===0){ball(cx,cy,100,'#f6e9d4','#caa56b');cir(cx-20,cy-10,16,'rgba(120,70,40,.5)');cir(cx+128,cy-60,7,'#e8d0aa','#a58a5a',1);cir(cx+132,cy-45,6,'#e8d0aa','#a58a5a',1);}
+      else if(s===1){ball(cx-60,cy,68);ball(cx+62,cy,68);}
+      else if(s===2){[[-55,-55],[55,-55],[-55,55],[55,55]].forEach(p=>ball(cx+p[0],cy+p[1],60));}
+      else if(s===3){lat(8,43,cx,cy).forEach(p=>ball(p[0],p[1],43));}
+      else if(s===4){lat(22,30,cx,cy).forEach(p=>ball(p[0],p[1],27));}
+      else if(s===5){lat(22,30,cx,cy).forEach(p=>{c.beginPath();c.arc(p[0],p[1],33,0,7);c.fillStyle='#d9c7ab';c.fill();c.strokeStyle='#7a6140';c.lineWidth=1.2;c.stroke();});}
+      else{const rin=112;for(let i=0;i<46;i++){const a=i/46*7;const x=cx+Math.cos(a)*rin,y=cy+Math.sin(a)*rin;c.save();c.translate(x,y);c.rotate(a+Math.PI/2);c.fillStyle='#9fc5e3';c.strokeStyle='#3f6e99';c.lineWidth=1.2;c.beginPath();c.ellipse(0,0,13,7,0,0,7);c.fill();c.stroke();c.restore();}
+        cir(cx,cy,rin-8,'rgba(170,200,230,.22)');
+        lat(11,15,cx-58,cy-46).forEach(p=>{if(Math.hypot(p[0]-cx,p[1]-cy)<rin-14)ball(p[0],p[1],14,'#fff3dc','#c9a05a');});
+        hot=[[cx-58,cy-46,38,'icm'],[cx+Math.cos(.9)*rin,cy+Math.sin(.9)*rin,22,'tb'],[cx+30,cy+25,48,'cav'],[cx+R-5,cy-40,18,'zp']];}
+      if(s===6){[['icm','Massa sel dalam',cx-150,cy-150],['tb','Trofoblas',cx+130,cy+112],['cav','Rongga blastosis',cx+30,cy+28],['zp','Zona pelusida',cx+150,cy-60]].forEach(([k,t,x,y])=>{if(selH===k){tx(t,x,y,{b:1,s:14,c:'#ffa800'});}else tx(t,x,y,{s:12,c:'#cfe0f5'});});}}
+    else if(sp==='unggas'){const cx=170,cy=200,R=120;
+      cir(cx,cy,R,'#8aa4d0','#4a6aa0',2);
+      const n=[1,2,4,12,60,120][s];
+      if(s<=1){c.strokeStyle='#1e2f55';c.lineWidth=3;c.beginPath();c.moveTo(cx,cy-R*.5);c.lineTo(cx,cy+R*.5);c.stroke();if(s===1){c.beginPath();c.moveTo(cx-R*.5,cy);c.lineTo(cx+R*.5,cy);c.stroke();}}
+      else if(s===2){c.strokeStyle='#1e2f55';c.lineWidth=3;[[0,-70,0,70],[-70,0,70,0],[-50,-50,50,50],[-50,50,50,-50]].forEach(a=>{c.beginPath();c.moveTo(cx+a[0],cy+a[1]);c.lineTo(cx+a[2],cy+a[3]);c.stroke();});}
+      else{const rr=s===3?24:s===4?14:9;lat(Math.min(n,200),rr,cx,cy).forEach(p=>{if(Math.hypot(p[0]-cx,p[1]-cy)<R-6){c.beginPath();c.arc(p[0],p[1],rr*.92,0,7);c.fillStyle=s===5&&Math.hypot(p[0]-cx,p[1]-cy)>R*.7?'#6b7894':'#9db6dd';c.fill();c.strokeStyle='#27407a';c.lineWidth=1;c.stroke();}});
+        if(s===5){c.strokeStyle='#fff';c.lineWidth=1.5;cir(cx,cy,R*.7,null,'#fff',1.5);}}
+      tx('tampak atas',cx,cy+R+22,{s:12});
+      // potongan
+      const sx=520,sy=270;c.fillStyle='#e6e8a0';c.fillRect(sx-150,sy,300,60);tx('kuning telur',sx,sy+36,{c:'#5b5d20',s:12});
+      const w=s<=1?80:s<=3?100:130,hh=s<=1?30:s<=3?36:38;c.fillStyle='#8aa4d0';c.beginPath();c.moveTo(sx-w,sy);c.quadraticCurveTo(sx,sy-hh*2,sx+w,sy);c.closePath();c.fill();c.strokeStyle='#27407a';c.lineWidth=2;c.stroke();
+      if(s>=3){c.fillStyle='#b9d0f0';for(let i=0;i<(s===3?4:s===4?8:12);i++){const x=sx-w+(i+.5)*2*w/(s===3?4:s===4?8:12);c.beginPath();c.ellipse(x,sy-8,w/(s===3?4:s===4?8:12)*.9,8,0,0,7);c.fill();c.stroke();}}
+      if(s>=4){c.fillStyle='#eef7d8';c.beginPath();c.ellipse(sx,sy+8,w*.75,10,0,0,7);c.fill();tx('rongga subgerminal',sx,sy+24,{s:12,c:'#6a7a30'});}
+      if(s===5){tx('area pelusida',sx,sy-hh*2-8,{b:1,s:13,c:'#ffd9a0'});tx('area opaka',sx+w-40,sy-24,{a:'left',s:12,c:'#cfe0f5'});tx('epiblas',sx,sy-hh-4,{s:11,c:'#fff'});tx('hipoblas',sx,sy-2,{s:11,c:'#fff'});}
+      tx('potongan melintang',sx,sy+86,{s:12});}
+    else{ // amphioxus / amfibi
+      const cx=350,cy=205,R=150,am=sp==='amfibi';
+      const sz=[130,92,86,76,60,34][Math.min(s,5)];
+      const col=(y)=>am?(y<cy?['#7d6a56','#4d3f33']:['#f2e8a8','#c9b45a']):['#9fb8e4','#5876b0'];
+      if(s===0){ball(cx,cy,130,...(am?['#c3b293','#7a6850']:['#9fb8e4','#5876b0']));if(am){c.save();c.beginPath();c.arc(cx,cy,130,0,7);c.clip();const g=c.createLinearGradient(0,cy-130,0,cy+130);g.addColorStop(0,'rgba(60,45,35,.8)');g.addColorStop(.5,'rgba(90,75,60,.2)');g.addColorStop(1,'rgba(242,232,168,.85)');c.fillStyle=g;c.fillRect(cx-130,cy-130,260,260);c.restore();}}
+      else if(s===1){ball(cx-66,cy,70,...col(cy-1));ball(cx+66,cy,70,...col(cy-1));if(am)[ -66,66].forEach(x=>{c.save();c.beginPath();c.arc(cx+x,cy,70,0,7);c.clip();const g=c.createLinearGradient(0,cy-70,0,cy+70);g.addColorStop(0,'rgba(60,45,35,.75)');g.addColorStop(1,'rgba(242,232,168,.8)');c.fillStyle=g;c.fillRect(cx+x-70,cy-70,140,140);c.restore();});}
+      else if(s===2){[[-62,-62],[62,-62],[-62,62],[62,62]].forEach(p=>ball(cx+p[0],cy+p[1],62,...(am?(p[1]<0?['#9b8670','#5d4d3d']:['#c9b890','#8f7a58']):col(-1))));}
+      else if(s===3){if(am){lat(4,34,cx,cy-76).forEach(p=>ball(p[0],p[1],38,'#9b8670','#5d4d3d'));[[-70,62],[70,62],[-70,150-62+10],[70,150-62+10]].slice(0,2).forEach(p=>0);lat(4,46,cx,cy+70).forEach(p=>ball(p[0],p[1],46,'#f2e8a8','#c9b45a'));}else lat(8,50,cx,cy).forEach(p=>ball(p[0],p[1],50,...col(-1)));}
+      else if(s===4){if(am){lat(8,26,cx,cy-76).forEach(p=>ball(p[0],p[1],25,'#9b8670','#5d4d3d'));lat(8,44,cx,cy+54).forEach(p=>ball(p[0],p[1],44,'#f2e8a8','#c9b45a'));}else lat(16,36,cx,cy).forEach(p=>ball(p[0],p[1],34,...col(-1)));}
+      else if(s===5){if(am){lat(26,17,cx,cy-82).forEach(p=>ball(p[0],p[1],16,'#9b8670','#5d4d3d'));lat(8,42,cx,cy+60).forEach(p=>ball(p[0],p[1],42,'#f2e8a8','#c9b45a'));}else lat(48,22,cx,cy).forEach(p=>ball(p[0],p[1],20,...col(-1)));}
+      else{ // blastula potongan
+        if(am){c.fillStyle='#f2e8a8';c.beginPath();c.ellipse(cx,cy+78,130,56,0,0,7);c.fill();c.strokeStyle='#b7a14a';c.lineWidth=2;c.stroke();for(let i=0;i<8;i++){const x=cx-100+i*28;ball(x,cy+82+((i%2)*8),20,'#f7efb8','#c9b45a');}
+          c.fillStyle='#a58a6a';for(let i=0;i<30;i++){const a=Math.PI+i/29*Math.PI,x=cx+Math.cos(a)*120,y=cy+20+Math.sin(a)*110;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.strokeStyle='#4d3f33';c.stroke();}
+          c.fillStyle='rgba(200,225,255,.4)';c.beginPath();c.ellipse(cx,cy+26,100,60,0,0,7);c.fill();tx('blastosel',cx,cy+30,{s:13,c:'#fff'});tx('sel kecil (kutub animal)',cx,cy-110,{s:12,c:'#ffd9a0'});tx('sel besar berkuning telur (kutub vegetal)',cx,cy+150,{s:12,c:'#e8d98a'});}
+        else{for(let i=0;i<40;i++){const a=i/40*7;const x=cx+Math.cos(a)*115,y=cy+Math.sin(a)*115;c.save();c.translate(x,y);c.rotate(a+Math.PI/2);c.fillStyle='#9fb8e4';c.strokeStyle='#2e4a80';c.lineWidth=1.3;c.beginPath();c.ellipse(0,0,13,8,0,0,7);c.fill();c.stroke();c.restore();}
+          c.fillStyle='rgba(200,225,255,.22)';c.beginPath();c.arc(cx,cy,100,0,7);c.fill();tx('blastosel',cx,cy+4,{s:14,c:'#fff'});tx('satu lapis sel',cx,cy-138,{s:12,c:'#ffd9a0'});}}
+    }
+  }
+  /* --- blastosis & ukuran --- */
+  const BL={
+   babi:{n:'Babi',sh:'fil',t:'Blastosis babi berubah luar biasa: dari bola ± 10 mm pada hari ke-9 menjadi struktur memanjang seperti benang sampai ± 100 cm pada hari ke-13. Perubahan ini lewat penataan ulang sel, bukan lonjakan pembelahan.',z:'Blastosis "menetas" dari zona pelusida yang retak.',a:'Melekat pada endometrium setelah memanjang (superfisial).',u:'Butuh sekresi kelenjar uterus untuk elongasi; tanpa kelenjar uterus tidak terjadi.'},
+   sapi:{n:'Sapi & domba',sh:'fil',t:'Blastosis memanjang mirip benang (filamen) sebelum menempel; ukurannya bertambah banyak menjelang implantasi.',z:'Blastosis menetas dari zona pelusida yang retak.',a:'Perlekatan superfisial setelah elongasi.',u:'Kompaksi dan kavitasi (pembentukan rongga) terjadi sekitar tahap 64 sel pada sapi dan domba.'},
+   kuda:{n:'Kuda, anjing, kucing, kelinci',sh:'ov',t:'Mengembang membulat sampai lonjong dan tidak memanjang seperti benang. Perlekatan bersifat superfisial atau sentral.',z:'Pada kuda, zona pelusida hancur; pada hewan lain mengikuti spesies.',a:'Superfisial/sentral: ada ruang untuk ekspansi blastosis sebelum menempel.',u:'Bentuk bulat-lonjong membantu penempelan lebih luas pada endometrium.'},
+   primata:{n:'Manusia, primata, tikus, marmut',sh:'sm',t:'Blastosis menginvasi endometrium sehingga hampir tidak sempat berekspansi.',z:'Pada tikus, zona pelusida hancur. Pada primata dan rodensia, blastosis menembus lapisan uterus.',a:'Invasif (interstisial): blastosis masuk ke dalam endometrium.',u:'Lapisan Rauber (trofoblas di atas ICM) bertahan pada primata, kelelawar, dan sebagian rodensia.'},
+   marsupial:{n:'Marsupial',sh:'sm',t:'Tidak terbentuk massa sel dalam; blastosis berupa bola berongga dari sel sejenis.',z:'—',a:'Plasenta koriovitelin sederhana (Metatheria).',u:'Kuning telur sedang; embrio dinutrisi lewat plasenta koriovitelin primitif.'}};
+  let bsel='babi';
+  function blasto(){
+    c.fillStyle='#10202f';c.fillRect(0,0,W,H);const b=BL[bsel];tx(b.n,350,28,{b:1,s:17,c:'#fff'});
+    const cx=350,cy=190;
+    if(b.sh==='fil'){c.strokeStyle='#9fc5e3';c.lineWidth=26;c.lineCap='round';c.beginPath();c.moveTo(70,260);c.bezierCurveTo(180,60,260,330,360,150);c.bezierCurveTo(430,50,540,300,640,120);c.stroke();c.strokeStyle='#3f6e99';c.lineWidth=2;c.stroke();c.strokeStyle='#cfe3f7';c.lineWidth=20;c.stroke();cir(110,235,14,'#fff3dc','#c9a05a',2);tx('massa sel dalam / cakram embrio',140,300,{s:12,a:'left'});tx('trofoblas memanjang (filamen)',360,345,{s:12});}
+    else if(b.sh==='ov'){c.fillStyle='#cfe3f7';c.strokeStyle='#3f6e99';c.lineWidth=4;c.beginPath();c.ellipse(cx,cy,230,120,0,0,7);c.fill();c.stroke();c.fillStyle='rgba(170,200,230,.4)';c.beginPath();c.ellipse(cx,cy,214,104,0,0,7);c.fill();cir(cx-150,cy-30,26,'#fff3dc','#c9a05a',2);tx('massa sel dalam',cx-150,cy-60,{s:12});tx('rongga blastosis',cx+40,cy+4,{s:13,c:'#fff'});tx('trofoblas (dinding luar)',cx,cy+150,{s:12});}
+    else{cir(cx,cy,92,'#cfe3f7','#3f6e99',4);cir(cx,cy,82,'rgba(170,200,230,.4)');if(bsel==='primata'){cir(cx-34,cy-28,26,'#fff3dc','#c9a05a',2);tx('massa sel dalam',cx-30,cy-64,{s:12});c.fillStyle='#c46a6a';c.fillRect(cx-140,cy+110,280,30);tx('endometrium (diinvasi)',cx,cy+130,{s:12,c:'#fff'});}else tx('bola berongga, tanpa ICM',cx,cy+4,{s:13,c:'#fff'});}
+    tx('perbandingan bentuk dan ukuran tidak berskala',350,H-8,{s:11,c:'#7a90aa'});
+  }
+  /* --- render --- */
+  const HOT={icm:['Massa sel dalam (ICM)','Kumpulan sel di bagian dalam yang akan menjadi embrio. Menempel pada satu area trofoblas. Berkembang menjadi cakram embrio, setara dengan blastoderm pada unggas.'],
+   tb:['Trofoblas','Lapisan luar epitel yang menyelubungi blastosis. Membentuk selaput ekstraembrionik dan menempelkan embrio pada dinding uterus. Antar selnya ada tight junction sebagai sawar.'],
+   cav:['Rongga blastosis','Cairan terkumpul di antara sel-sel dalam lalu menyatu menjadi satu rongga. Pembentukannya aktif, memakai pompa natrium–kalium. Pada babi mulai tahap 16 sel; pada manusia, sapi, dan domba sekitar 64 sel.'],
+   zp:['Zona pelusida','Cangkang glikoprotein di sekeliling embrio awal. Blastosis harus keluar dari sini sebelum berkembang lanjut: pada sapi, domba, dan babi blastosis "menetas"; pada tikus dan kuda zona hancur.']};
+  function draw(){
+    if(tab==='mei')meiosis(st);else if(tab==='cle')cleavage();else if(tab==='bla')blasto();else{c.fillStyle='#10202f';c.fillRect(0,0,W,H);}
+  }
+  function infoUpdate(){
+    if(tab==='mei'){const m=MEI[st];info.innerHTML=`<h3>${'ABCDEFGHIJ'[st]}. ${m[0]}</h3><p>${m[1]}</p><p class="kv">${m[2]}</p>${st===8||st===9?`<details open class="tsum"><summary>Kalau gagal berpisah (non-disjunction)</summary><p>Dua kromosom homolog (meiosis I) atau dua kromatid saudara (meiosis II) gagal berpisah dan masuk ke sel yang sama. Hasilnya gamet dengan kromosom lebih atau kurang. Kelainan kromosom umumnya menyebabkan kematian embrio, tetapi sebagian hewan dapat hidup dengan cacat perkembangan. Bisa terjadi pada autosom maupun kromosom seks.</p></details>`:''}
+      <details class="tsum"><summary>Setelah pembuahan</summary><p>Genom ayah dan ibu di dalam zigot mengalami pemrograman ulang epigenetik, termasuk hilangnya metilasi DNA secara global, sebelum pembelahan berlanjut.</p></details>`;}
+    else if(tab==='cle'){const D=CLEA[sp];info.innerHTML=`<h3>${D.n}: ${D.st[st]}</h3><p>${D.tx[st]}</p>${sp==='mamalia'&&st===6&&selH?`<hr><h3>${HOT[selH][0]}</h3><p>${HOT[selH][1]}</p>`:''}${sp==='mamalia'&&st>=4?`<details class="tsum"><summary>Sekilas evolusi</summary><p>Mamalia berasal dari nenek moyang mirip reptil yang oositnya kaya kuning telur. Setelah menjadi vivipar dan nutrisi datang dari induk lewat plasenta, kuning telur makin sedikit. Prototheria: kuning telur banyak; Metatheria: sedang dengan plasenta koriovitelin; Eutheria: minimal dengan plasenta kompleks yang bertahan sepanjang kebuntingan.</p></details>`:''}`;}
+    else if(tab==='bla'){const b=BL[bsel];info.innerHTML=`<h3>${b.n}</h3><p>${b.t}</p><p><b>Zona pelusida:</b> ${b.z}</p><p><b>Perlekatan:</b> ${b.a}</p><p class="kv">${b.u}</p><details class="tsum"><summary>Lapisan Rauber</summary><p>Sel trofoblas yang menutupi massa sel dalam. Pada primata, kelelawar, dan sebagian rodensia lapisan ini bertahan; pada hewan domestik ia hilang sebelum implantasi, lalu massa sel dalam menjadi bagian dinding blastosis sebagai cakram embrio.</p></details>`;}
+  }
+  function bars(){
+    if(tab==='mei')bar.innerHTML=`<label>Tahap <input type="range" id="et-sl" min="0" max="9" value="${st}" style="width:300px"></label><b>${'ABCDEFGHIJ'[st]}</b> <span id="et-lab">${MEI[st][0]}</span><button class="b" id="et-prev">◀</button><button class="b" id="et-next">▶</button>`;
+    else if(tab==='cle'){const D=CLEA[sp];bar.innerHTML=`<label>Kelompok <select id="et-sp">${Object.entries(CLEA).map(([k,v])=>`<option value="${k}"${k===sp?' selected':''}>${v.n}</option>`).join('')}</select></label><label>Tahap <input type="range" id="et-sl" min="0" max="${D.st.length-1}" value="${st}" style="width:240px"></label><span id="et-lab">${D.st[st]}</span><button class="b" id="et-prev">◀</button><button class="b" id="et-next">▶</button>`;}
+    else if(tab==='bla')bar.innerHTML=`<label>Hewan <select id="et-bs">${Object.entries(BL).map(([k,v])=>`<option value="${k}"${k===bsel?' selected':''}>${v.n}</option>`).join('')}</select></label>`;
+    else bar.innerHTML='';
+    const sl=$('#et-sl');if(sl)sl.oninput=e=>{st=+e.target.value;refresh(false);};
+    const mx=()=>tab==='mei'?9:CLEA[sp].st.length-1;
+    const pv=$('#et-prev'),nx=$('#et-next');if(pv)pv.onclick=()=>{st=Math.max(0,st-1);refresh(true);};if(nx)nx.onclick=()=>{st=Math.min(mx(),st+1);refresh(true);};
+    const s2=$('#et-sp');if(s2)s2.onchange=e=>{sp=e.target.value;st=0;selH=null;refresh(true);};
+    const bs=$('#et-bs');if(bs)bs.onchange=e=>{bsel=e.target.value;refresh(false);};
+  }
+  /* --- kuis --- */
+  const QZ=[
+   {q:'Pada meiosis I, apa yang berpisah menuju kutub sel?',o:['Kromatid saudara','Kromosom homolog','Sentriol','Nukleolus'],a:1,e:'Meiosis I memisahkan kromosom homolog (reduksi); meiosis II memisahkan kromatid saudara.'},
+   {q:'Crossing over terjadi pada…',o:['Profase I','Metafase II','Anafase II','Telofase I'],a:0,e:'Pada profase I homolog berpasangan (sinapsis) dan bertukar segmen.'},
+   {q:'Satu sel diploid menjalani meiosis lengkap menghasilkan…',o:['2 sel diploid','4 sel diploid','2 sel haploid','4 sel haploid'],a:3,e:'Dua pembelahan berturut-turut dengan satu replikasi DNA: empat sel haploid.'},
+   {q:'Pembelahan meroblastik diskoidal khas untuk…',o:['Amphioxus','Amfibi','Unggas','Mamalia plasental'],a:2,e:'Kuning telur sangat banyak pada unggas, jadi pembelahan terbatas pada blastodisc.'},
+   {q:'Pada amfibi, sel kutub animal dibanding kutub vegetal…',o:['Lebih kecil dan lebih cepat membelah','Lebih besar dan lambat','Sama besar','Tidak membelah'],a:0,e:'Kutub vegetal penuh kuning telur sehingga membelah lebih lambat; sel animal lebih kecil.'},
+   {q:'Proses sel-sel morula saling menekan dan membentuk hubungan khusus disebut…',o:['Gastrulasi','Kompaksi','Implantasi','Neurulasi'],a:1,e:'Kompaksi memberi sel orientasi: sisi luar bebas (calon trofoblas) dan sisi dalam (calon ICM).'},
+   {q:'Blastosis yang paling memanjang seperti benang hingga ± 100 cm terdapat pada…',o:['Kuda','Anjing','Babi','Tikus'],a:2,e:'Blastosis babi memanjang dari ±10 mm (hari 9) menjadi sampai ± 100 cm (hari 13).'},
+   {q:'Lapisan Rauber bertahan pada…',o:['Sapi','Domba','Babi','Primata'],a:3,e:'Pada primata, kelelawar, dan sebagian rodensia lapisan ini bertahan; pada hewan domestik hilang sebelum implantasi.'},
+   {q:'Pada blastosis, sel yang berkembang menjadi embrio adalah…',o:['Trofoblas','Massa sel dalam','Zona pelusida','Cairan blastosis'],a:1,e:'Massa sel dalam menjadi cakram embrio; trofoblas membentuk selaput ekstraembrionik dan melekat ke uterus.'}];
+  function quizUI(){
+    if(!quiz)quiz={i:0,ok:0,ans:null};
+    if(quiz.i>=QZ.length){info.innerHTML=`<h3>Selesai</h3><p>Skor: <b>${quiz.ok} / ${QZ.length}</b></p><button class="b" id="qr">Ulangi</button>`;$('#qr').onclick=()=>{quiz=null;quizUI();};return;}
+    const q=QZ[quiz.i];info.innerHTML=`<h3>Kuis ${quiz.i+1} / ${QZ.length}</h3><p>${q.q}</p><div class="chips" style="flex-direction:column">${q.o.map((t,i)=>`<button class="b qo" data-i="${i}" style="text-align:left">${t}</button>`).join('')}</div><div id="qf"></div>`;
+    $$('.qo',info).forEach(b=>b.onclick=()=>{if(quiz.ans!=null)return;const i=+b.dataset.i;quiz.ans=i;if(i===q.a)quiz.ok++;$$('.qo',info).forEach(x=>{x.style.outline=+x.dataset.i===q.a?'2px solid #4cc38a':(+x.dataset.i===i?'2px solid #e5646b':'');});$('#qf').innerHTML=`<p><span class="tag ${i===q.a?'ok':'no'}">${i===q.a?'Benar':'Kurang tepat'}</span> ${q.e}</p><button class="b" id="qn">Lanjut</button>`;$('#qn').onclick=()=>{quiz.i++;quiz.ans=null;quizUI();};});
+  }
+  function refresh(rebar){draw();if(rebar)bars();else{const l=$('#et-lab');if(l)l.textContent=tab==='mei'?MEI[st][0]:CLEA[sp].st[st];}if(tab==='qz')quizUI();else infoUpdate();}
+  $$('.eta .b').forEach(b=>b.onclick=()=>{$$('.eta .b').forEach(x=>x.classList.toggle('on',x===b));tab=b.dataset.k;st=0;selH=null;if(tab==='cle')sp='mamalia';refresh(true);});
+  cv.addEventListener('click',e=>{if(tab!=='cle'||sp!=='mamalia'||st!==6)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;const h=hot.find(q=>Math.hypot(q[0]-x,q[1]-y)<q[2]);if(h){selH=h[3];refresh(false);}});
+  SRC_ALL.push(['Embriologi: materi dasar',['McGeady TA, Quinn PJ, FitzPatrick ES, Ryan MT, Kilroy D, Lonergan P. <i>Veterinary Embryology</i>, 2nd ed. Wiley-Blackwell, 2017 (bab meiosis dan pembelahan).','Gilbert SF. <i>Developmental Biology</i>, 10th ed. Sinauer, 2013.','Carlson BM. <i>Human Embryology and Developmental Biology</i>, 3rd ed. Mosby, 2013.']]);
+  refresh(true);
+}
+
+/*EMBT-END*/
 inits.embrio=function(){
   const cv=$('#emb-cv'),c=cv.getContext('2d'),info=$('#emb-info');let idx=0;
   const cell=(x,y,r,col)=>{const g=c.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,'#fff6e0');g.addColorStop(1,col||'#e8c88a');c.fillStyle=g;c.strokeStyle='#a07a3a';c.lineWidth=1.5;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();};
@@ -2668,6 +2850,7 @@ function drawMale(c,k,spots){
   if(T==='snake'){[-1,1].forEach(s=>{oval(c,360+s*60,120+s*40,14,50,0,'#f0e8c8',OUT,2);tubeP(c,[[360+s*60,170+s*40],[360+s*20,300],[360+s*18,360]],5,'#e8e0f0',OUT);tubeP(c,[[360+s*18,360],[360+s*26,420]],16,PINK,OUT);st(360+s*60,130,30,'Testis (internal)','Berpasangan, memanjang; posisi kanan lebih depan.');st(360+s*26,400,16,'Hemipenis','Sepasang organ kopulasi yang tersimpan terbalik dalam pangkal ekor; satu dipakai saat kawin.');});return'Testis berpasangan di rongga tubuh; hemipenis di pangkal ekor.';}
   [-1,1].forEach(s=>{oval(c,360+s*70,150,20,34,0,'#f0e8c8',OUT,2);tubeP(c,[[360+s*70,185],[360+s*40,290],[360,350]],5,'#e8e0f0',OUT);st(360+s*70,150,28,'Testis (internal)','Terletak di rongga tubuh.');});tubeP(c,[[360,350],[360,410]],20,PINK,OUT);st(360,385,20,'Penis tunggal','Pada kura-kura berada di dasar kloaka dan keluar saat kawin.');return'Testis internal; satu penis di dasar kloaka.';
 }
+{const _emb=inits.embrio;inits.embrio=function(){_emb();embTeori();};}
 inits.repro=function(){
   const cv=$('#rep-cv'),c=cv.getContext('2d'),info=$('#rep-info');let k='sapi',sex='f',spots=[];
   fillSelect($('#rep-sp'),Object.entries(RSP).map(([a,b])=>[a,b.n]));
