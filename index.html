@@ -118,7 +118,25 @@ nav button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;hei
 <div id="privroom" hidden><div class="prbox"><button id="prclose" aria-label="Tutup">×</button><div id="embgate" class="embgate"></div><div id="embvault"></div></div></div>
 <main>
 
-<section class="tab on" id="tab-anatomi"><div class="bar spbar"><label>Spesies <select id="anat-sp"></select></label><span class="muted" id="sp-note"></span></div>
+<section class="tab on" id="tab-anatomi"><div class="bar spbar"><label>Spesies <select id="anat-sp"></select></label><label id="am-wrap">Tampilan <select id="anat-mode"><option value="full">Anatomi lengkap (rangka, organ, reproduksi)</option><option value="mus">Otot &amp; lokasi injeksi</option></select></label><span class="muted" id="sp-note"></span></div>
+<div id="anat-full"><div class="layout"><div>
+<div class="stage"><div class="view3d" id="af-view"></div>
+<div class="bar">
+<label>Jenis kelamin <select id="af-sex"><option value="f">Betina</option><option value="m">Jantan</option></select></label>
+<label><input type="checkbox" data-al="tulang" checked> Rangka</label>
+<label><input type="checkbox" data-al="organ" checked> Organ dalam</label>
+<label><input type="checkbox" data-al="repro" checked> Reproduksi</label>
+<label><input type="checkbox" data-al="arteri" checked> Arteri</label>
+<label><input type="checkbox" data-al="vena" checked> Vena</label>
+<label><input type="checkbox" data-al="saraf" checked> Saraf</label>
+<label>Kulit <input type="range" id="af-skin" min="0" max="100" value="10"></label>
+<label><input type="checkbox" id="af-xray" checked> Rangka tembus pandang</label>
+<label><input type="checkbox" id="af-orgt"> Organ transparan</label>
+<label><input type="checkbox" id="af-auto"> Putar otomatis</label>
+<button class="b" id="af-reset">Reset kamera</button><button class="b" id="af-quiz">Kuis nama</button>
+</div></div>
+<p class="muted">Seret untuk memutar 360°, scroll untuk zoom, klik struktur untuk keterangan. Bentuk dibuat dari model prosedural, bukan hasil pindai.</p>
+</div><aside class="panel" id="af-info"></aside></div></div>
 <div id="anat-animal"><div class="layout"><div>
 <div class="stage"><div class="view3d" id="anat-view"></div>
 <div class="bar">
@@ -571,13 +589,715 @@ inits.anatomi=function(){
   enablePicking(v,()=>Object.values(kit.byId).flat(),hs=>{if(!hs)return;const id=hs[0].object.userData.muscle;if(quiz)answer(id);else select(id);},
     (hs,e)=>{if(hs){if(!quiz)tip(MUS[SP[cur].kind][hs[0].object.userData.muscle].idn,e);v.renderer.domElement.style.cursor='pointer';}else{tip('',e);v.renderer.domElement.style.cursor='grab';}});
   $('#anat-quiz').onclick=()=>{if(quiz){stopQuiz();}else{quiz={ok:0,n:0,target:null,done:false};$('#anat-quiz').classList.add('on');nextQ();}};
-  $('#anat-sp').onchange=e=>{const k=e.target.value,hum=k==='manusia';$('#anat-animal').style.display=hum?'none':'';$('#anat-human').style.display=hum?'':'none';
-    if(hum){if(!done.manusia){done.manusia=1;inits.manusia();}window.dispatchEvent(new Event('resize'));}else load(k);};
+  let amode='full',lastSp='sapi';
+  function route(){const k=$('#anat-sp').value,hum=k==='manusia';lastSp=k;amode=$('#anat-mode').value;
+    const full=!hum&&amode==='full'&&AB[SP[k].kind];
+    $('#am-wrap').style.display=hum?'none':'';
+    $('#anat-human').style.display=hum?'':'none';$('#anat-full').style.display=full?'':'none';$('#anat-animal').style.display=(!hum&&!full)?'':'none';
+    if(hum){if(!done.manusia){done.manusia=1;inits.manusia();}}
+    else if(full){if(!done.hewan){done.hewan=1;inits.hewan();}AF.load(k);}
+    else load(k);
+    window.dispatchEvent(new Event('resize'));}
+  $('#anat-sp').onchange=route;$('#anat-mode').onchange=route;
   $('#anat-skin').oninput=e=>{skin.opacity=e.target.value/100;};
   $('#anat-auto').onchange=e=>{v.controls.autoRotate=e.target.checked;v.controls.autoRotateSpeed=2;};
   $('#anat-reset').onclick=()=>v.reset();
-  skin.opacity=.3;load('sapi');
+  skin.opacity=.3;load('sapi');route();
 };
+/*ANI-BEGIN*/
+/* ====== ANATOMI HEWAN LENGKAP (rangka, organ, reproduksi) ====== */
+const ADICT=`cranium|tulang|Rangka|Tengkorak (kranium)|Skull (cranium)|Cranium|Melindungi otak dan menopang organ indra kepala; bentuk dan panjang moncong sangat berbeda antarspesies (panjang pada kuda dan sapi, pendek pada kucing).|Protects the brain and carries the sense organs; snout shape and length vary widely among species (long in horse and cattle, short in cat).
+mandibula|tulang|Rangka|Rahang bawah|Mandible|Mandibula|Dua hemimandibula; pada ruminan dan kuda tidak menyatu sempurna pada simfisis, pada anjing dan kucing bergerak hampir hanya engsel (membuka-menutup).|Two hemimandibles; hinge-like in carnivores, with sideways grinding movement in ruminants and horses.
+dentes|tulang|Rangka|Gigi|Teeth|Dentes|Sapi dan kambing: tidak punya gigi seri atas (bantalan gigi), gigi seri bawah melebar; kuda: gigi seri, taring (jantan), geraham hipsodont; anjing 42 gigi dengan gigi karnasial; kucing 30 gigi.|Cattle and goats: no upper incisors (dental pad); horse: incisors, canines (males), hypsodont cheek teeth; dog 42 teeth with carnassials; cat 30 teeth.
+cornu|tulang|Rangka|Tanduk (inti tulang)|Horn (bony core)|Processus cornualis|Inti tulang tanduk berasal dari tulang frontal dan dibungkus selubung keratin; berongga dan berhubungan dengan sinus frontal, sehingga penyakit sinus dapat menjalar.|The bony horn core grows from the frontal bone and is sheathed in keratin; it is hollow and connects to the frontal sinus.
+atlas|tulang|Rangka|Atlas (C1)|Atlas (C1)|Atlas|Vertebra servikal pertama dengan sayap lebar; sendi dengan tulang oksipital memungkinkan mengangguk.|First cervical vertebra with wide wings; the joint with the occipital bone allows nodding.
+axis|tulang|Rangka|Aksis (C2)|Axis (C2)|Axis|Vertebra servikal kedua dengan dens (proses odontoid) yang menjadi poros rotasi kepala.|Second cervical vertebra with the dens that serves as the pivot for head rotation.
+vert_c|tulang|Rangka|Vertebra servikalis (C3–C7)|Cervical vertebrae (C3–C7)|Vertebrae cervicales|Hampir semua mamalia punya 7 ruas leher (termasuk jerapah dan paus). Pada kuda dan sapi leher panjang dan fleksibel; ligamentum nuchae membantu menopang kepala.|Almost all mammals have 7 neck vertebrae. In horses and cattle the neck is long and flexible; the nuchal ligament helps support the head.
+vert_t|tulang|Rangka|Vertebra torakalis|Thoracic vertebrae|Vertebrae thoracicae|Ruas punggung bersendi dengan iga; prosesus spinosus tinggi di daerah gumba (withers) sebagai tempat perlekatan otot dan ligamen. Jumlah: sapi 13, kambing 13, kuda 18, anjing dan kucing 13.|Thoracic vertebrae articulate with ribs; tall spinous processes form the withers. Numbers: cattle 13, goat 13, horse 18, dog and cat 13.
+vert_l|tulang|Rangka|Vertebra lumbalis|Lumbar vertebrae|Vertebrae lumbales|Ruas pinggang dengan prosesus transversus lebar (tempat otot dan lokasi anestesi paravertebral). Jumlah: sapi 6, kambing 6–7, kuda 6, anjing dan kucing 7.|Lumbar vertebrae with broad transverse processes (muscle attachment, paravertebral block site). Numbers: cattle 6, goat 6–7, horse 6, dog and cat 7.
+sacrum|tulang|Rangka|Tulang kelangkang (sakrum)|Sacrum|Os sacrum|Lima ruas menyatu dan bersendi dengan ilium pada sendi sakroiliaka; membentuk atap rongga panggul.|Fused vertebrae that articulate with the ilium at the sacroiliac joint; they form the roof of the pelvic canal.
+vert_ca|tulang|Rangka|Vertebra kaudalis (ekor)|Caudal vertebrae (tail)|Vertebrae caudales|Ruas ekor yang makin kecil ke ujung. Pada sapi, vena dan arteri coccygea di sisi ventral ekor dipakai untuk mengambil darah dan menilai denyut.|Tail vertebrae that get smaller towards the tip. In cattle the coccygeal vessels on the ventral tail are used for blood sampling and pulse checks.
+costae|tulang|Rangka|Iga (kosta)|Ribs|Costae|Iga melingkupi rongga dada. Iga sejati bersendi dengan sternum lewat tulang rawan; iga palsu menyambung ke lengkung kosta; iga terakhir mengambang.|Ribs enclose the thorax. True ribs reach the sternum through cartilage; false ribs join the costal arch; the last ribs float.
+cartilago_costalis|tulang|Rangka|Tulang rawan kosta|Costal cartilage|Cartilagines costales|Perpanjangan tulang rawan iga ke arah sternum; memberi elastisitas saat bernapas.|Cartilaginous extension of the ribs to the sternum; gives elasticity during breathing.
+sternum|tulang|Rangka|Tulang dada (sternum)|Sternum|Sternum|Tersusun dari sternebra; ujung belakangnya berupa tulang rawan xifoid. Pada kuda dan sapi, permukaan bawahnya dekat jantung.|Made of sternebrae; its caudal end is the xiphoid cartilage. In horse and cattle its floor lies close to the heart.
+scapula|tulang|Rangka|Tulang belikat (skapula)|Scapula|Scapula|Tulang pipih segitiga dengan spina skapula; hewan tidak punya klavikula fungsional sehingga skapula melekat ke tubuh hanya oleh otot (sinsarkosis).|Flat triangular bone with a scapular spine; most domestic animals lack a functional clavicle so the scapula is attached to the trunk by muscle only.
+humerus|tulang|Rangka|Tulang lengan atas (humerus)|Humerus|Humerus|Tulang panjang dari sendi bahu ke siku.|Long bone from the shoulder to the elbow joint.
+radius|tulang|Rangka|Radius|Radius|Radius|Tulang lengan bawah utama penopang beban. Pada kuda dan ruminan menyatu dengan ulna.|Main weight-bearing forearm bone. In horse and ruminants it is fused with the ulna.
+ulna|tulang|Rangka|Ulna (olekranon)|Ulna (olecranon)|Ulna|Olekranon membentuk tonjolan siku sebagai tuas otot triceps. Pada anjing dan kucing ulna terpisah penuh; pada kuda mengecil.|The olecranon forms the point of the elbow as the lever for triceps. Fully separate in dog and cat; reduced in horse.
+carpus|tulang|Rangka|Tulang karpal (lutut depan)|Carpal bones|Ossa carpi|Dua baris tulang kecil; yang disebut "lutut" kuda dan sapi sebenarnya pergelangan depan.|Two rows of small bones; the "knee" of horse and cattle is actually the carpus.
+metacarpus|tulang|Rangka|Tulang metakarpal (cannon)|Metacarpal bones|Ossa metacarpalia|Sapi: satu tulang cannon (III+IV menyatu); kuda: cannon (III) dengan dua tulang "splint" kecil; anjing dan kucing: lima metakarpal.|Cattle: one cannon bone (III+IV fused); horse: cannon (III) with two splint bones; dog and cat: five metacarpals.
+phalanges_d|tulang|Rangka|Falang depan|Forelimb phalanges|Phalanges|Ruas jari: falang proksimal, medial, distal (pada ungulata dikenal sebagai pastern panjang, pendek, dan tulang kuku).|Digit bones: proximal, middle, distal phalanges (long pastern, short pastern and hoof bone in ungulates).
+ungula|tulang|Rangka|Tulang kuku / cakar|Hoof bone / claw bone|Phalanx distalis|Falang distal yang dibungkus kuku (ungulata) atau cakar (karnivora); pada kucing cakar dapat ditarik masuk.|Distal phalanx wrapped by hoof (ungulates) or claw (carnivores); retractable in cats.
+os_coxae|tulang|Rangka|Tulang panggul (koksa)|Hip bone (os coxae)|Os coxae|Gabungan ilium, iskium, dan pubis; tuber coxae dan tuber ischiadicum menjadi tonjolan yang dapat diraba pada sapi dan kuda.|Fusion of ilium, ischium and pubis; the tuber coxae and tuber ischiadicum can be felt in cattle and horses.
+femur|tulang|Rangka|Tulang paha (femur)|Femur|Femur|Tulang terbesar; trokanter mayor tempat perlekatan otot gluteus.|Largest bone; the greater trochanter anchors gluteal muscles.
+patella|tulang|Rangka|Tempurung lutut (patela)|Patella|Patella|Tulang sesamoid dalam tendon quadriceps; pada sapi dan kuda dapat "mengunci" saat berdiri (stay apparatus).|Sesamoid bone in the quadriceps tendon; in cattle and horse it can lock the stifle during standing (stay apparatus).
+tibia|tulang|Rangka|Tibia|Tibia|Tibia|Tulang kering penopang beban tungkai belakang.|Shin bone carrying the load of the hindlimb.
+fibula|tulang|Rangka|Fibula|Fibula|Fibula|Penuh pada anjing dan kucing; pada kuda dan ruminan mengecil.|Complete in dog and cat; reduced in horse and ruminants.
+tarsus|tulang|Rangka|Tulang tarsal (hock)|Tarsal bones (hock)|Ossa tarsi|Kalkaneus menjadi tuas tendon Achilles (tendo calcaneus communis) di sendi hock.|The calcaneus is the lever for the common calcanean (Achilles) tendon at the hock.
+metatarsus|tulang|Rangka|Tulang metatarsal|Metatarsal bones|Ossa metatarsalia|Setara dengan metakarpal di tungkai belakang; membentuk tulang cannon belakang.|Equivalent of the metacarpals in the hindlimb; forms the hind cannon bone.
+phalanges_b|tulang|Rangka|Falang belakang|Hindlimb phalanges|Phalanges|Ruas jari tungkai belakang.|Digit bones of the hindlimb.
+os_penis|tulang|Rangka|Tulang penis (os penis)|Baculum (os penis)|Os penis|Hanya pada anjing dan kucing (kucing kecil); membantu intromisi dan membuat saluran uretra beralur.|Found in dogs and (small in) cats; aids intromission and carries the urethral groove.
+brain|organ|Sistem saraf|Otak|Brain|Encephalon|Pusat kontrol saraf; ukuran dan bentuk lipatan (girus) berbeda antarspesies.|Control centre of the nervous system; size and gyral pattern differ among species.
+medulla_spinalis|saraf|Sistem saraf|Sumsum tulang belakang|Spinal cord|Medulla spinalis|Berjalan dalam kanal vertebra. Pada anjing berakhir kira-kira di L6–L7, pada sapi dan kuda di daerah sakral; kaudanya membentuk "cauda equina".|Runs in the vertebral canal. In dogs it ends around L6–L7, in cattle and horse in the sacral region; its tail forms the cauda equina.
+n_ischiadicus|saraf|Sistem saraf|Saraf iskiadikus|Sciatic nerve|N. ischiadicus|Saraf terbesar tungkai belakang; berjalan di belakang femur. Hindari menyuntik di area ini (otot paha belakang).|Largest nerve of the hindlimb; runs behind the femur. Avoid injections near it (caudal thigh muscles).
+plexus_brachialis|saraf|Sistem saraf|Pleksus brakialis|Brachial plexus|Plexus brachialis|Jaringan saraf dari C6–T2 yang mempersarafi tungkai depan, termasuk n. radialis.|Network of nerves from C6–T2 supplying the forelimb, including the radial nerve.
+n_radialis|saraf|Sistem saraf|Saraf radialis|Radial nerve|N. radialis|Mempersarafi otot ekstensor tungkai depan; berjalan menyilang humerus, rentan pada patah tulang lengan atas.|Supplies the forelimb extensors; crosses the humerus and is vulnerable in humeral fractures.
+trachea|organ|Pernapasan|Trakea|Trachea|Trachea|Pipa dengan cincin tulang rawan berbentuk C (tidak penuh di bagian dorsal); bercabang menjadi dua bronkus.|Tube with C-shaped cartilage rings (open dorsally); divides into two bronchi.
+larynx|organ|Pernapasan|Laring|Larynx|Larynx|Kotak suara dan pelindung jalan napas; epiglotis menutup saat menelan.|The voice box and airway guard; the epiglottis covers it during swallowing.
+pulmo_d|organ|Pernapasan|Paru kanan|Right lung|Pulmo dexter|Umumnya 4 lobus (kranial, medial, kaudal, aksesori). Lobus tambahan masuk ke ruang mediastinum.|Usually 4 lobes (cranial, middle, caudal, accessory).
+pulmo_s|organ|Pernapasan|Paru kiri|Left lung|Pulmo sinister|Umumnya 2–3 lobus (kranial, kaudal). Pada kuda paru kanan dan kiri hampir sama karena lobus tidak terpisah dalam.|Usually 2–3 lobes (cranial, caudal). In horses the lobes are shallowly divided.
+diaphragma|organ|Pernapasan|Diafragma|Diaphragm|Diaphragma|Otot pernapasan utama; membentuk kubah pembatas dada dan perut.|Main respiratory muscle; forms the dome that separates thorax and abdomen.
+cor|organ|Sirkulasi|Jantung|Heart|Cor|Empat ruang (atrium kiri-kanan, ventrikel kiri-kanan). Jantung kuda dan anjing relatif besar; sapi memiliki tulang jantung (os cordis) kecil di dasar aorta.|Four chambers (left and right atria and ventricles). Cattle have a small heart bone (os cordis) at the aortic base.
+aorta|arteri|Sirkulasi|Aorta|Aorta|Aorta|Arteri terbesar; lengkung aorta ke kiri, lalu aorta toraks dan abdominalis menyuplai seluruh tubuh.|Largest artery; arches to the left, then thoracic and abdominal aorta supply the body.
+v_cava|vena|Sirkulasi|Vena cava (kranial dan kaudal)|Venae cavae (cranial and caudal)|Vena cava cranialis / caudalis|Mengembalikan darah ke atrium kanan; v. cava kaudal melewati hati dan diafragma.|Return blood to the right atrium; the caudal vena cava runs through the liver and diaphragm.
+v_jugularis|vena|Sirkulasi|Vena jugularis|Jugular vein|V. jugularis externa|Terletak di alur jugularis sisi leher; lokasi utama pengambilan darah dan infus pada sapi, kuda, anjing, dan kucing.|Lies in the jugular groove; main site for blood sampling and IV access in cattle, horse, dog and cat.
+a_carotis|arteri|Sirkulasi|Arteri karotis|Common carotid artery|A. carotis communis|Menyuplai kepala dan otak; pada kuda terletak dekat vena jugularis, hati-hati injeksi salah tempat.|Supplies head and brain; in horses it lies near the jugular vein, so intravenous injection mistakes are dangerous.
+esophagus|organ|Pencernaan|Kerongkongan (esofagus)|Esophagus|Oesophagus|Menyalurkan makanan ke lambung; pada sapi ia membawa kembali bolus saat memamah biak.|Carries food to the stomach; in cattle it also returns the bolus during rumination.
+rumen|organ|Pencernaan|Rumen|Rumen|Rumen|Ruang fermentasi terbesar pada ruminan (sapi dewasa ±100–200 L); mikroba mengubah serat menjadi asam lemak atsiri (VFA). Terletak di sisi kiri; papila rumen memperluas permukaan serapan.|Largest fermentation chamber in ruminants (adult cow about 100–200 L); microbes convert fibre to volatile fatty acids. Left side; papillae enlarge the absorptive area.
+reticulum|organ|Pencernaan|Retikulum|Reticulum|Reticulum|"Sarang lebah" tepat di belakang diafragma; benda asing (paku) mudah tersangkut dan menembus ke jantung: traumatic reticuloperitonitis.|The "honeycomb" just behind the diaphragm; foreign bodies (nails) lodge here and may penetrate toward the heart.
+omasum|organ|Pencernaan|Omasum|Omasum|Omasum|Berlipat-lipat seperti halaman buku (lamina); menyerap air dan mineral dari pakan.|Folded like pages of a book (laminae); absorbs water and minerals from the ingesta.
+abomasum|organ|Pencernaan|Abomasum|Abomasum|Abomasum|Lambung sejati ruminan yang mengeluarkan HCl dan pepsin. Perpindahan abomasum (LDA/RDA) sering pada sapi perah.|True stomach of ruminants secreting HCl and pepsin. Abomasal displacement (LDA/RDA) is common in dairy cows.
+gaster|organ|Pencernaan|Lambung|Stomach|Gaster|Lambung monogastrik: kuda relatif kecil (±8–15 L) sehingga mudah kolik; anjing dan kucing sebagai kantong berbentuk J yang dapat membesar saat makan.|Monogastric stomach: small in horses (about 8–15 L), prone to colic; J-shaped and distensible in dogs and cats.
+hepar|organ|Pencernaan|Hati|Liver|Hepar|Detoksifikasi, sintesis protein, empedu, dan simpanan glikogen. Terbagi lobus; kuda tidak punya kantung empedu.|Detoxification, protein synthesis, bile and glycogen storage. Divided into lobes; the horse has no gallbladder.
+vesica_fellea|organ|Pencernaan|Kantung empedu|Gallbladder|Vesica fellea|Menyimpan empedu; tidak ada pada kuda.|Stores bile; absent in horse.
+lien|organ|Pencernaan|Limpa|Spleen|Lien|Penyaring darah dan cadangan eritrosit; pada kuda dan anjing dapat berkontraksi saat berolahraga, pada sapi menempel pada rumen.|Filters blood and stores erythrocytes; contracts during exercise in horse and dog, attached to the rumen in cattle.
+pancreas|organ|Pencernaan|Pankreas|Pancreas|Pancreas|Enzim pencernaan (eksokrin) dan insulin/glukagon (endokrin); dekat duodenum.|Digestive enzymes (exocrine) and insulin/glucagon (endocrine); lies by the duodenum.
+usus_halus|organ|Pencernaan|Usus halus|Small intestine|Intestinum tenue|Duodenum, jejunum, ileum; tempat pencernaan dan penyerapan utama. Pada ruminan menggantung dalam mesenterium di sisi kanan.|Duodenum, jejunum, ileum; main site of digestion and absorption. In ruminants it hangs on the mesentery on the right.
+caecum|organ|Pencernaan|Sekum|Caecum|Caecum|Kuda: kantung besar (±30 L) tempat fermentasi serat; ruminan: kantung buntu kecil; anjing: berbentuk spiral kecil; kucing: kecil.|Horse: huge fermentation sac (~30 L); ruminants: small blind sac; dog: small spiral; cat: small.
+colon|organ|Pencernaan|Kolon|Colon|Colon|Kuda: kolon ventral dan dorsal besar dengan lengkung pelvis (tempat sumbatan/impaksi); ruminan: kolon spiral; karnivora: kolon pendek dan lurus.|Horse: large ventral and dorsal colon with the pelvic flexure (impaction site); ruminants: spiral colon; carnivores: short, straight colon.
+rectum|organ|Pencernaan|Rektum dan anus|Rectum and anus|Rectum, anus|Bagian akhir saluran cerna; pada sapi dan kuda palpasi rektal dipakai untuk memeriksa organ reproduksi.|End of the digestive tract; rectal palpation is used to examine reproductive organs in cattle and horses.
+ren|organ|Urinaria|Ginjal|Kidney|Ren|Menyaring darah dan membentuk urin. Sapi: berlobus (lobulated) dengan ginjal kiri yang bergeser ke kanan oleh rumen; kuda: ginjal kanan berbentuk hati; anjing dan kucing: bentuk kacang.|Filters blood and makes urine. Cattle: lobulated, left kidney displaced right by the rumen; horse: right kidney heart-shaped; dog and cat: bean-shaped.
+glandula_adrenalis|organ|Endokrin|Kelenjar adrenal|Adrenal gland|Glandula suprarenalis|Menghasilkan kortisol, aldosteron (korteks) dan adrenalin (medula).|Produces cortisol, aldosterone (cortex) and adrenaline (medulla).
+ureter|organ|Urinaria|Ureter|Ureter|Ureter|Saluran dari ginjal ke kandung kemih.|Duct from kidney to bladder.
+vesica_urinaria|organ|Urinaria|Kandung kemih|Urinary bladder|Vesica urinaria|Menampung urin; pada hewan betina terletak di atas lantai panggul, di depan vagina.|Stores urine; lies on the pelvic floor in front of the vagina in females.
+ovarium|repro|Reproduksi betina|Ovarium|Ovary|Ovarium|Menghasilkan oosit, estrogen, progesteron. Sapi: berbentuk kacang, folikel dan korpus luteum menonjol; kuda: berbentuk ginjal dengan fossa ovulasi.|Produces oocytes, oestrogen and progesterone. Cattle: bean-shaped with protruding follicles and corpus luteum; horse: kidney-shaped with an ovulation fossa.
+tuba_uterina|repro|Reproduksi betina|Tuba uterina (oviduk)|Uterine tube (oviduct)|Tuba uterina|Tempat pembuahan (ampula) sebelum embrio turun ke uterus.|Site of fertilisation (ampulla) before the embryo moves to the uterus.
+cornu_uteri|repro|Reproduksi betina|Tanduk uterus|Uterine horn|Cornu uteri|Uterus bikornu: sapi dan kambing tanduk melingkar spiral dan bunting terjadi di salah satu tanduk; anjing dan kucing tanduk panjang dan lurus berbentuk Y.|Bicornuate uterus: horns coil in cattle and goats; long straight Y-shaped horns in dog and cat.
+corpus_uteri|repro|Reproduksi betina|Badan uterus|Uterine body|Corpus uteri|Pada kuda badan uterus besar dan menjadi tempat embrio berkembang; pada sapi dan karnivora kecil.|Large in horses where the embryo develops; small in cattle and carnivores.
+cervix|repro|Reproduksi betina|Serviks|Cervix|Cervix uteri|Saluran berdinding tebal sebagai penutup uterus; sapi: cincin-cincin lipatan anular yang harus dilewati saat inseminasi buatan.|Thick-walled sphincter of the uterus; cattle: annular folds that the AI pipette must pass.
+vagina|repro|Reproduksi betina|Vagina|Vagina|Vagina|Saluran kopulasi dan jalan lahir; berakhir di vestibulum.|Copulatory canal and birth canal; ends in the vestibule.
+vulva|repro|Reproduksi betina|Vulva dan klitoris|Vulva and clitoris|Vulva, clitoris|Pembukaan eksternal saluran kelamin betina; klitoris di bagian ventral.|External opening of the female tract; clitoris ventrally.
+glandula_mammae|repro|Reproduksi betina|Ambing / kelenjar susu|Udder / mammary gland|Glandula mammaria|Sapi: 4 kuartal (puting 4); kambing: 2 (puting 2); kuda: 2 kelenjar inguinal; anjing: 8–10; kucing: 8.|Cattle: 4 quarters (4 teats); goat: 2; horse: 2 inguinal glands; dog: 8–10; cat: 8.
+papilla_mammae|repro|Reproduksi betina|Puting susu|Teat|Papilla mammae|Saluran keluar susu; pada sapi satu kanal per puting, pada anjing dan kucing beberapa lubang.|Milk outlet; one canal per teat in cattle, several openings in dog and cat.
+testis|repro|Reproduksi jantan|Testis|Testis|Testis|Menghasilkan sperma dan testosteron. Sapi dan kambing: lonjong tegak di skrotum menggantung; kuda: horizontal dekat tubuh; anjing: lonjong kecil di perineum; kucing: kecil di bawah anus.|Produces sperm and testosterone. Cattle and goat: upright oval in a pendulous scrotum; horse: horizontal and close to the body; dog: small oval in the perineum; cat: small, below the anus.
+epididymis|repro|Reproduksi jantan|Epididimis|Epididymis|Epididymis|Kepala, badan, dan ekor; tempat pematangan dan penyimpanan sperma.|Head, body and tail; site of sperm maturation and storage.
+ductus_deferens|repro|Reproduksi jantan|Duktus deferens (funikulus spermatikus)|Ductus deferens (spermatic cord)|Ductus deferens|Mengangkut sperma dari ekor epididimis, melewati kanal inguinal, ke uretra pelvis; mengalami vasektomi di sini.|Carries sperm from the epididymal tail through the inguinal canal to the pelvic urethra; vasectomy targets this duct.
+scrotum|repro|Reproduksi jantan|Skrotum|Scrotum|Scrotum|Kantong kulit penjaga suhu testis 2–6 °C lebih rendah dari tubuh (otot kremaster dan pleksus pampiniformis).|Skin pouch keeping the testes 2–6 °C below body temperature (cremaster muscle and pampiniform plexus).
+gl_vesicularis|repro|Reproduksi jantan|Kelenjar vesikularis|Vesicular gland|Glandula vesicularis|Pada sapi, kambing, kuda; menyumbang cairan seminal. Tidak ada pada anjing dan kucing.|In cattle, goat and horse; contributes seminal fluid. Absent in dog and cat.
+prostata|repro|Reproduksi jantan|Prostat|Prostate|Prostata|Mengelilingi uretra pelvis; pada anjing sangat berkembang dan sering membesar pada jantan tua.|Surrounds the pelvic urethra; well developed in dogs and often enlarges in older males.
+gl_bulbourethralis|repro|Reproduksi jantan|Kelenjar bulbouretralis|Bulbourethral gland|Glandula bulbourethralis|Ada pada sapi, kambing, kuda, kucing; tidak ada pada anjing.|Present in cattle, goat, horse and cat; absent in dog.
+penis|repro|Reproduksi jantan|Penis|Penis|Penis|Sapi dan kambing: tipe fibroelastik dengan fleksura sigmoid (S) yang meluruskan saat ereksi; kuda: muskulokavernosa; anjing: bulbus glandis dan os penis; kucing: duri kecil menghadap ke belakang.|Cattle and goat: fibroelastic with a sigmoid flexure that straightens on erection; horse: musculocavernous; dog: bulbus glandis and os penis; cat: small backward-pointing spines.
+preputium|repro|Reproduksi jantan|Prepusium|Prepuce|Preputium|Selubung kulit yang melindungi ujung penis di sepanjang perut bawah pada ruminan dan kuda.|Skin sheath protecting the penile tip, running along the ventral abdomen in ruminants and horses.
+furcula|tulang|Rangka|Furkula (tulang selangka burung)|Furcula (wishbone)|Furcula|Gabungan kedua klavikula berbentuk V; bekerja seperti pegas yang menstabilkan bahu saat sayap mengepak.|Fused clavicles forming a V; acts as a spring that braces the shoulders during wing beats.
+coracoideus|tulang|Rangka|Korakoid|Coracoid|Os coracoideum|Tulang kuat yang menopang sayap terhadap sternum; menahan tekanan kepakan.|Strong strut bracing the wing against the sternum; resists the force of the wingbeat.
+carapax|tulang|Rangka|Karapas (cangkang atas)|Carapace|Carapax|Kubah tulang dari iga dan tulang belakang yang menyatu dengan pelat kulit; tertutup sisik tanduk (scute).|Bony dome formed by fused ribs and vertebrae with dermal plates; covered by keratin scutes.
+plastron|tulang|Rangka|Plastron (cangkang bawah)|Plastron|Plastron|Pelat tulang perut yang dihubungkan ke karapas oleh jembatan; berasal dari tulang dada dan tulang kulit.|Ventral bony plate joined to the carapace by bridges; derived from sternal and dermal bones.
+syrinx|organ|Pernapasan|Syrinx (organ suara)|Syrinx|Syrinx|Organ suara burung di percabangan trakea menjadi bronkus; tidak ada pita suara pada laring.|The avian voice organ at the tracheal bifurcation; birds have no vocal cords in the larynx.
+sacci_aeri|organ|Pernapasan|Kantung udara|Air sacs|Sacci pneumatici|Kantung tipis yang menyalurkan udara satu arah melalui paru burung yang kaku; ikut mengisi tulang berongga.|Thin sacs that move air one-way through the rigid avian lung; they also invade hollow bones.
+ingluvies|organ|Pencernaan|Tembolok|Crop|Ingluvies|Pelebaran esofagus di kanan leher bawah untuk menyimpan dan melunakkan pakan; sering tersumbat atau menggantung (sour/pendulous crop).|Esophageal pouch on the lower right neck that stores and softens feed; may become impacted or pendulous.
+proventriculus|organ|Pencernaan|Proventrikulus (lambung kelenjar)|Proventriculus (glandular stomach)|Proventriculus|Menghasilkan asam klorida dan pepsin; pakan lewat cepat lalu masuk ke ventrikulus.|Secretes hydrochloric acid and pepsin; feed passes quickly to the ventriculus.
+ventriculus|organ|Pencernaan|Ventrikulus (gizzard/empedal)|Ventriculus (gizzard)|Ventriculus|Lambung otot yang melapisi koilin dan menggiling pakan dengan bantuan kerikil.|Muscular stomach with a koilin lining; grinds feed with the help of grit.
+duodenum|organ|Pencernaan|Duodenum (ansa duodenalis)|Duodenum (duodenal loop)|Duodenum|Lengkung berbentuk U yang mengapit pankreas; pankreas dan empedu bermuara ke ujungnya.|U-shaped loop enclosing the pancreas; pancreatic and bile ducts open at its end.
+caeca|organ|Pencernaan|Sekum (sepasang)|Caeca (paired)|Caeca|Dua kantung buntu di pertemuan usus halus dan rektum; fermentasi serat dan serapan air; tempat Eimeria tenella.|Two blind sacs at the ileo-rectal junction; fiber fermentation and water uptake; site of Eimeria tenella.
+cloaca|organ|Urinaria|Kloaka|Cloaca|Cloaca|Muara bersama saluran cerna, kemih, dan kelamin pada burung, reptil, dan amfibi.|Common chamber for the digestive, urinary and reproductive tracts in birds and reptiles.
+infundibulum|repro|Reproduksi betina|Infundibulum|Infundibulum|Infundibulum|Corong oviduk yang menangkap ovum saat ovulasi; tempat pembuahan terjadi.|Funnel of the oviduct that catches the ovum at ovulation; fertilization occurs here.
+uterus_av|repro|Reproduksi betina|Uterus (kelenjar kerabang)|Uterus (shell gland)|Uterus|Bagian oviduk yang membentuk kerabang telur dan pigmennya selama ±20 jam.|Oviduct section that forms the eggshell and pigment over about 20 hours.
+oviductus|repro|Reproduksi betina|Oviduk|Oviduct|Oviductus|Saluran telur yang bergulung; pada ayam hanya sisi kiri berfungsi (magnum, isthmus, uterus).|Coiled egg-carrying tube; in the hen only the left side functions (magnum, isthmus, uterus).`;
+const AG={
+ V:(x,y,z)=>new THREE.Vector3(x,y,z),
+ loft(P,rx,ry,seg=14,N){const V=AG.V,c=new THREE.CatmullRomCurve3(P.map(p=>V(...p)));N=N||Math.max(10,P.length*7);const pos=[],idx=[];
+  for(let i=0;i<=N;i++){const t=i/N,p=c.getPoint(t),T=c.getTangent(t);const up=Math.abs(T.y)>.92?V(0,0,1):V(0,1,0);const n=V().crossVectors(T,up).normalize(),b=V().crossVectors(n,T).normalize();const a=typeof rx==='function'?rx(t):rx,h=typeof ry==='function'?ry(t):ry;
+   for(let j=0;j<seg;j++){const g=j/seg*Math.PI*2;pos.push(p.x+n.x*Math.cos(g)*a+b.x*Math.sin(g)*h,p.y+n.y*Math.cos(g)*a+b.y*Math.sin(g)*h,p.z+n.z*Math.cos(g)*a+b.z*Math.sin(g)*h);}}
+  for(let i=0;i<N;i++)for(let j=0;j<seg;j++){const a=i*seg+j,b=i*seg+(j+1)%seg,c2=(i+1)*seg+j,d=(i+1)*seg+(j+1)%seg;idx.push(a,c2,b,b,c2,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;},
+ blob(rx,ry,rz,amp=.08,seed=1,ws=22,hs=14){const g=new THREE.SphereGeometry(1,ws,hs),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const f=1+amp*(Math.sin(3.1*x+seed)*Math.sin(2.7*y+seed*1.7)+Math.sin(3.7*z+seed*.6)*Math.cos(2.3*x+seed)*.8);p.setXYZ(i,x*f*rx,y*f*ry,z*f*rz);}g.computeVertexNormals();return g;},
+ bean(rx,ry,rz,lob=0){const g=new THREE.SphereGeometry(1,28,18),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const dent=Math.exp(-((y*y)/.18+(z*z)/.5))*Math.max(0,x)*.55;x-=dent*1.1;const l=lob?1+lob*Math.sin(7*Math.atan2(z,y)+2*x)*Math.sin(5*x):1;p.setXYZ(i,x*l*rx,y*l*ry,z*l*rz);}g.computeVertexNormals();return g;},
+ bone(len,r,epi=1.55,mid=.72){const pts=[new THREE.Vector2(0,-len/2)];for(let k=0;k<=14;k++){const t=k/14,u=Math.abs(2*t-1);pts.push(new THREE.Vector2(r*(mid+(epi-mid)*Math.pow(u,3.2)),(t-.5)*len));}pts.push(new THREE.Vector2(0,len/2));return new THREE.LatheGeometry(pts,14);},
+ plate(poly,th){const s=new THREE.Shape();poly.forEach((q,i)=>i?s.lineTo(q[0],q[1]):s.moveTo(q[0],q[1]));return new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:true,bevelThickness:th*.3,bevelSize:th*.3,bevelSegments:1,curveSegments:8});},
+ orient(m,from,to){const A=AG.V(...from),B=AG.V(...to),d=B.clone().sub(A);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(AG.V(0,1,0),d.normalize());return m;}
+};
+inits.hewan=function(){
+  const v=createViewer($('#af-view'));const V3=AG.V;
+  const L=LANG==='en'?'en':'id';
+  const TXT={id:{title:'Anatomi Lengkap',intro:'Pilih struktur dari daftar atau klik langsung pada model. Nyalakan atau matikan lapisan di bawah model. Ganti jenis kelamin untuk melihat organ reproduksi jantan atau betina.',ph:'Cari struktur…',loc:'Kelompok',lat:'Nama Latin',back:'← Semua struktur',qt:'Kuis nama',qa:'Klik struktur ini pada model:',sc:'Skor',stop:'Berhenti',ok:'Benar',no:'Salah',ans:'Jawaban',you:'Anda memilih',next:'Berikutnya',sp:'Spesies ini'},
+   en:{title:'Full Anatomy',intro:'Pick a structure from the list or click it on the model. Toggle layers below the model. Switch sex to see male or female reproductive organs.',ph:'Search structures…',loc:'Group',lat:'Latin name',back:'← All structures',qt:'Name quiz',qa:'Click this structure on the model:',sc:'Score',stop:'Stop',ok:'Correct',no:'Wrong',ans:'Answer',you:'You picked',next:'Next',sp:'This species'}}[L];
+  const D={};ADICT.trim().split('\n').forEach(l=>{const a=l.split('|');D[a[0]]={id:a[0],sys:a[1],grp:a[2],n:[a[3],a[4]],lat:a[5],d:[a[6],a[7]]};});
+  const nm=id=>D[id].n[L==='en'?1:0],ds=id=>D[id].d[L==='en'?1:0];
+  const root=new THREE.Group();v.scene.add(root);let byId={},mats={},all=[],cur='sapi',cfg=null;
+  const SYSC={tulang:0xe9dec4,organ:0xd49a8a,repro:0xe0a0b8,arteri:0xdc2f2c,vena:0x2c5fe0,saraf:0xf0d040};
+  const COL={rumen:0x9a7c52,reticulum:0xb89a6a,omasum:0xc8aa80,abomasum:0xd9a38e,gaster:0xe09a8a,hepar:0x7c2c20,vesica_fellea:0x3a8a3a,lien:0x6e2a48,pancreas:0xe3bb6c,usus_halus:0xe8a090,caecum:0xd89080,colon:0xc87a68,rectum:0xb86a58,ren:0x8a3a30,glandula_adrenalis:0xe3bb6c,ureter:0xe8d28a,vesica_urinaria:0xe8c6a0,pulmo_d:0xe8a0a0,pulmo_s:0xe8a0a0,trachea:0xe8d8c8,larynx:0xd8c8b0,esophagus:0xd09080,diaphragma:0xc9795f,cor:0xb53030,brain:0xd9b0b0,medulla_spinalis:0xf0e0a0,cartilago_costalis:0xc8d8e8,dentes:0xfffff0,cornu:0xcfc4a8,ovarium:0xf0b0b8,tuba_uterina:0xe8c0a8,cornu_uteri:0xe88a9a,corpus_uteri:0xe07a8c,cervix:0xc86a7c,vagina:0xd88a98,vulva:0xc8707c,glandula_mammae:0xf0c8b8,papilla_mammae:0xe0a090,testis:0xe8d0b0,epididymis:0xd8a888,ductus_deferens:0xf0e0b0,scrotum:0xd8b090,gl_vesicularis:0xe8c090,prostata:0xd8a070,gl_bulbourethralis:0xd8b080,penis:0xe090a0,preputium:0xd8a090,os_penis:0xf0ead0};
+  const mat=id=>mats[id]||(mats[id]=new THREE.MeshStandardMaterial({color:COL[id]||SYSC[D[id].sys],roughness:.55,emissive:0x000000}));
+  const add=(id,geo,pos,o={})=>{if(!D[id])throw new Error('id? '+id);const m=geo.isBufferGeometry?new THREE.Mesh(geo,mat(id)):geo;m.material=mat(id);if(pos)m.position.set(pos[0],pos[1],pos[2]);if(o.rot)m.rotation.set(...o.rot);if(o.q)m.quaternion.copy(o.q);if(o.sex)m.userData.sex=o.sex;m.userData.hid=id;(byId[id]=byId[id]||[]).push(m);all.push(m);root.add(m);return m;};
+  const C={add,V3,AG,mat,sides:f=>[1,-1].forEach(f),sph:new THREE.SphereGeometry(1,18,12),
+   E(id,r,p,o={}){const m=new THREE.Mesh(C.sph,null);m.scale.set(r[0],r[1],r[2]);return add(id,m,p,o);},
+   B(id,len,r,a,b,o){const m=add(id,AG.bone(len,r,o&&o.epi,o&&o.mid),null,o);AG.orient(m,a,b);return m;},
+   T(id,pts,r,o={}){const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(...p)));return add(id,new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(8,pts.length*8),r,8,false),null),null,o);},
+   LF(id,pts,rx,ry,o={}){return add(id,AG.loft(pts,rx,ry),null,o);},
+   BL(id,r,p,amp,seed,o={}){return add(id,AG.blob(r[0],r[1],r[2],amp,seed),p,o);},
+   dist:(a,b)=>V3(...a).distanceTo(V3(...b))};
+  /* kulit siluet */
+  const skinMat=new THREE.MeshStandardMaterial({color:0xb98a5e,transparent:true,opacity:.1,roughness:.8,depthWrite:false,side:THREE.DoubleSide});
+  const skinG=new THREE.Group();root.add(skinG);C.skin=m=>{m.material=skinMat;skinG.add(m);return m;};
+  const layer={tulang:true,organ:true,repro:true,arteri:true,vena:true,saraf:true};let sex='f',sel=null,xray=true,dimOn=false,orgT=false,quiz=null,lab=null;
+  function vis(){all.forEach(m=>{const s=D[m.userData.hid].sys;m.visible=layer[s]&&(!m.userData.sex||m.userData.sex===sex);});}
+  function paint(){Object.entries(mats).forEach(([id,m])=>{const on=id===sel,bn=D[id].sys==='tulang',dm=dimOn&&sel&&!on,ot=orgT&&D[id].sys==='organ',tp=(xray&&bn)||dm||ot;m.emissive.setHex(on?0xffa800:0);m.emissiveIntensity=on?.85:0;m.transparent=tp;m.opacity=dm?.1:(ot?.3:(xray&&bn?.55:1));m.depthWrite=!tp;m.needsUpdate=true;});}
+  function bbox(id){const b=new THREE.Box3();(byId[id]||[]).filter(m=>m.visible).forEach(m=>b.expandByObject(m));return b;}
+  function mkLabel(t){const c=document.createElement('canvas');c.width=640;c.height=100;const x=c.getContext('2d');x.font='bold 44px sans-serif';const w=Math.min(620,x.measureText(t).width+40);x.fillStyle='rgba(8,14,22,.88)';x.fillRect(320-w/2,10,w,80);x.strokeStyle='#ffa800';x.lineWidth=3;x.strokeRect(320-w/2,10,w,80);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,320,52,w-24);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));const k=cfg?cfg.sz:1;sp.scale.set(.34*k,.053*k,1);sp.renderOrder=20;return sp;}
+  function setLabel(id){if(lab){v.scene.remove(lab);lab=null;}if(!id)return;const b=bbox(id);if(b.isEmpty())return;const c=b.getCenter(V3(0,0,0));lab=mkLabel(nm(id));const k=cfg?cfg.sz:1;lab.position.set(c.x,b.max.y+.06*k,c.z+.1*k);v.scene.add(lab);}
+  function focus(id){const b=bbox(id);if(b.isEmpty())return;const c=b.getCenter(V3(0,0,0)),sz=Math.max(.12*(cfg?cfg.sz:1),b.getSize(V3(0,0,0)).length());const dir=v.camera.position.clone().sub(v.controls.target).normalize();v.controls.target.copy(c);v.camera.position.copy(c).add(dir.multiplyScalar(sz*2.4));v.controls.update();}
+  const SPN=window.AF_NOTES||{};
+  const info=$('#af-info');const present=()=>Object.keys(D).filter(id=>(byId[id]||[]).length);
+  function intro(q0=''){const q=q0.toLowerCase(),groups={};present().forEach(id=>{const d=D[id];if((d.sys==='repro'&&false))return;const hay=(d.n[0]+' '+d.n[1]+' '+d.lat).toLowerCase();if(!q||hay.includes(q))(groups[d.grp]=groups[d.grp]||[]).push(d);});
+    const html=Object.keys(groups).map(g=>`<details ${q?'open':''}><summary><b>${g}</b> <span class="muted">(${groups[g].length})</span></summary><div class="chips">${groups[g].map(d=>`<span class="chip" data-id="${d.id}">${nm(d.id)}</span>`).join('')}</div></details>`).join('');
+    info.innerHTML=`<h2>${SP[cur].n}: ${TXT.title}</h2><div class="lat">${SP[cur].lat}</div><p>${TXT.intro}</p><input id="af-q" type="search" placeholder="${TXT.ph}" value="${q0.replace(/"/g,'')}" style="width:100%;margin:8px 0;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1a28;color:inherit">${html}<p class="note">Bentuk dibuat dari model prosedural berdasarkan proporsi atlas anatomi (König &amp; Liebich; Dyce, Sack &amp; Wensing); bukan hasil pemindaian.</p>`;
+    $$('.chip',info).forEach(c=>c.onclick=()=>select(c.dataset.id,true));const qi=$('#af-q',info);qi.oninput=()=>{const pos=qi.selectionStart;intro(qi.value);const n=$('#af-q',info);n.focus();n.setSelectionRange(pos,pos);};}
+  function select(id,zoom){sel=id;paint();setLabel(id);if(zoom)focus(id);const d=D[id],nt=(SPN[id]||{})[cur];
+    info.innerHTML=`<button class="b" id="aback">${TXT.back}</button><h2 style="margin-top:10px">${nm(id)}</h2><div class="lat">${d.lat}</div><h3>${TXT.loc}</h3><p>${d.grp}</p><p style="margin-top:10px">${ds(id)}</p>${nt?`<h3>${SP[cur].n}</h3><p>${nt}</p>`:''}`;$('#aback',info).onclick=()=>{sel=null;paint();setLabel(null);intro();};}
+  function nextQ(){const pool=present().filter(id=>(byId[id]||[]).some(m=>m.visible));let id;do{id=pool[Math.random()*pool.length|0];}while(id===quiz.target&&pool.length>1);quiz.target=id;quiz.done=false;sel=null;paint();setLabel(null);
+    info.innerHTML=`<h2>${TXT.qt}</h2><p>${TXT.qa}</p><p><b>${nm(id)}</b></p><p class="muted">${TXT.sc}: ${quiz.ok} / ${quiz.n}</p><button class="b" id="aqs">${TXT.stop}</button>`;$('#aqs',info).onclick=stopQuiz;}
+  function stopQuiz(){quiz=null;$('#af-quiz').classList.remove('on');sel=null;paint();setLabel(null);intro();}
+  function answer(id){if(quiz.done)return;quiz.done=true;quiz.n++;const ok=id===quiz.target;if(ok)quiz.ok++;sel=quiz.target;paint();setLabel(sel);
+    info.innerHTML=`<h2>${TXT.qt}</h2><p><span class="tag ${ok?'ok':'no'}">${ok?TXT.ok:TXT.no}</span></p><p>${TXT.ans}: <b>${nm(quiz.target)}</b> <span class="lat">(${D[quiz.target].lat})</span></p>${ok?'':`<p>${TXT.you}: ${nm(id)}</p>`}<p>${ds(quiz.target)}</p><p class="muted">${TXT.sc}: ${quiz.ok} / ${quiz.n}</p><button class="b" id="aqn">${TXT.next}</button> <button class="b" id="aqs">${TXT.stop}</button>`;$('#aqn',info).onclick=nextQ;$('#aqs',info).onclick=stopQuiz;}
+  const choose=hs=>{if(!hs)return null;if(xray){const o=hs.find(h=>D[h.object.userData.hid].sys!=='tulang');if(o)return o.object.userData.hid;}return hs[0].object.userData.hid;};
+  enablePicking(v,()=>all.filter(m=>m.visible),hs=>{const id=choose(hs);if(!id)return;if(quiz)answer(id);else select(id,false);},(hs,e)=>{const id=choose(hs);if(id){if(!quiz)tip(nm(id),e);v.renderer.domElement.style.cursor='pointer';}else{tip('',e);v.renderer.domElement.style.cursor='grab';}});
+  $$('[data-al]').forEach(c=>c.onchange=()=>{layer[c.dataset.al]=c.checked;vis();paint();});
+  $('#af-sex').onchange=e=>{sex=e.target.value;vis();if(sel&&!(byId[sel]||[]).some(m=>m.visible)){sel=null;setLabel(null);intro();}};
+  $('#af-skin').oninput=e=>{skinMat.opacity=e.target.value/100;};
+  $('#af-xray').onchange=e=>{xray=e.target.checked;paint();};$('#af-orgt').onchange=e=>{orgT=e.target.checked;paint();};
+  $('#af-auto').onchange=e=>{v.controls.autoRotate=e.target.checked;v.controls.autoRotateSpeed=2;};$('#af-reset').onclick=()=>v.reset();
+  $('#af-quiz').onclick=()=>{if(quiz)stopQuiz();else{quiz={ok:0,n:0,target:null,done:false};$('#af-quiz').classList.add('on');nextQ();}};
+  window.AF={load(k){cur=k;while(root.children.length)root.remove(root.children[0]);skinG.children.length=0;root.add(skinG);byId={};all=[];Object.keys(mats).forEach(k=>delete mats[k]);sel=null;quiz=null;if(lab){v.scene.remove(lab);lab=null;}
+    const s=SP[k];skinMat.color.setHex(s.col);cfg=AB[s.kind](C,k,s);vis();paint();{const bb=new THREE.Box3();all.filter(m=>D[m.userData.hid].sys==='tulang').forEach(m=>bb.expandByObject(m));const ct=bb.getCenter(V3(0,0,0)),sz=bb.getSize(V3(0,0,0)).length();v.controls.target.copy(ct);v.camera.position.copy(ct).add(V3(.5,.2,1).normalize().multiplyScalar(sz*1.15));v.camera.near=sz/100;v.camera.far=sz*20;v.camera.updateProjectionMatrix();v.controls.update();v.home={pos:v.camera.position.clone(),tgt:ct.clone()};}intro();}};
+};
+
+const AB={};
+const QCFG={
+ sapi:{c:7,t:13,l:6,s:5,ca:16,dig:2,hoof:1,stom:'rum',kid:.45,horn:'cow',teeth:'rum',sn:1,wy:1,ut:'coil',cerv:'ring',ud:4,pen:'sig',scr:'pend',acc:['gl_vesicularis','prostata','gl_bulbourethralis'],gb:1,cec:'rum',spl:'rum',ca1:[.4,.42,.12],ca2:[.48,.12],lg:1},
+ kambing:{c:7,t:13,l:6,s:4,ca:12,dig:2,hoof:1,stom:'rum',kid:0,horn:'goat',teeth:'rum',sn:.95,wy:.95,ut:'coil',cerv:'ring',ud:2,pen:'sig',scr:'pend',acc:['gl_vesicularis','prostata','gl_bulbourethralis'],gb:1,cec:'rum',spl:'rum',ca1:[.4,.42,.12],ca2:[.48,.12],lg:1},
+ kuda:{c:7,t:18,l:6,s:5,ca:15,dig:1,hoof:1,stom:'eq',kid:0,horn:0,teeth:'eq',sn:1.05,wy:1.1,ut:'eq',cerv:'smooth',ud:2,pen:'eq',scr:'ing',acc:['gl_vesicularis','prostata','gl_bulbourethralis'],gb:0,cec:'big',spl:'long',ca1:[.4,.42,.12],ca2:[.48,.12],lg:1},
+ anjing:{c:7,t:13,l:7,s:3,ca:18,dig:4,hoof:0,stom:'mono',kid:0,horn:0,teeth:'dog',sn:.8,wy:.7,ut:'Y',cerv:'smooth',ud:10,pen:'dog',scr:'per',acc:['prostata'],gb:1,cec:'dog',spl:'strap',ca1:[.4,.42,.07],ca2:[.45,.08],lg:1},
+ kucing:{c:7,t:13,l:7,s:3,ca:20,dig:4,hoof:0,stom:'mono',kid:0,horn:0,teeth:'cat',sn:.42,wy:.6,ut:'Y',cerv:'smooth',ud:8,pen:'cat',scr:'per',acc:['prostata','gl_bulbourethralis'],gb:1,cec:'cat',spl:'strap',ca1:[.4,.42,.08],ca2:[.45,.08],lg:1}};
+window.AF_NOTES={
+ cor:{sapi:'Os cordis (tulang jantung) ada pada sapi dewasa. Letak jantung rendah di antara iga 3–6; gangguan di sini sering terkait retikulum (hardware disease).',kuda:'Jantung kuda atletis bisa mencapai >1% bobot badan dan limpa membantu menambah sel darah merah saat lari.'},
+ rumen:{sapi:'Kapasitas ±100–200 L; ditemukan di kiri. Timpani (kembung) terjadi bila gas tidak bisa disendawakan.',kambing:'Kapasitas ±10–20 L pada kambing/domba dewasa.'},
+ cervix:{sapi:'Panjang ±8–10 cm dengan 3–4 cincin lipatan; ujung pipet IB ditempatkan di badan uterus setelah melewati serviks.',kuda:'Serviks kuda lunak dan berotot, mengendur saat estrus; tidak ada cincin lipatan yang keras seperti sapi.'},
+ cornu_uteri:{sapi:'Tanduk melingkar spiral ke bawah seperti tanduk domba; kebuntingan umumnya di tanduk ipsilateral dengan ovulasi.'},
+ testis:{kuda:'Testis kuda terletak horizontal di antara paha dan dapat ditarik oleh otot kremaster.',anjing:'Pada anjing kriptorkid, testis tidak turun ke skrotum.'},
+ penis:{sapi:'Fleksura sigmoid terletak di belakang skrotum; ereksi meluruskan "S" sehingga penis keluar 30–40 cm.',anjing:'Bulbus glandis membengkak saat kawin sehingga terjadi "copulatory tie".',kucing:'Duri penis hilang setelah kastrasi; membantu merangsang ovulasi pada kucing betina.'},
+ ren:{sapi:'Ginjal kanan di bawah L1–L3, kiri berpindah ke kanan oleh rumen (ginjal mengambang).',kuda:'Ginjal kanan berbentuk hati; ginjal kiri berbentuk kacang.'},
+ hepar:{kuda:'Tidak ada kantung empedu; empedu mengalir kontinu ke duodenum.',sapi:'Posisi hati agak ke kanan dan miring karena rumen menekan kiri.'},
+ vert_t:{kuda:'Kuda punya 18 ruas torakalis dan 18 pasang iga (jumlah terbesar di antara spesies ini).'},
+ colon:{kuda:'Kolon ventral dan dorsal membentuk lengkung (flexura pelvina) yang menyempit: lokasi impaksi dan torsi kolon.',sapi:'Kolon spiral di mesenterium kanan.'},
+ caecum:{kuda:'Sekum kuda ±1 m dengan kapasitas ±30 L; fermentasi serat berlangsung di sini dan kolon.'},
+ gl_vesicularis:{kuda:'Pada kuda berupa kantung berbentuk buah pir (bukan berlobus seperti sapi).',sapi:'Berlobus dan teraba per rektum; sering dipijat untuk pemeriksaan vesikulitis.'},
+ mandibula:{anjing:'Sendi temporomandibular anjing hanya mengizinkan gerak engsel, cocok untuk memotong.'},
+ dentes:{anjing:'Rumus dewasa 3-1-4-2 / 3-1-4-3 = 42 gigi; P4 atas dan M1 bawah adalah gigi karnasial.',kucing:'Rumus dewasa 3-1-3-1 / 3-1-2-1 = 30 gigi.',kuda:'Gigi hipsodont tumbuh terus dan aus; usia kuda diperkirakan dari bidang kunyah gigi seri.',sapi:'Rumus dewasa 0-0-3-3 / 4-0-3-3 = 32 gigi.',kambing:'Rumus dewasa 0-0-3-3 / 4-0-3-3 = 32 gigi.'}};
+const PF={anjing:{H:.24,W:.17,leg:.36,neck:.3,hl:.42,hang:-.45},kucing:{H:.17,W:.12,leg:.24,neck:.18,hl:.22,hang:-.3},sapi:{leg:.78,neck:.6,hl:.55,hang:-1.0},kuda:{leg:1.12,H:.58},kambing:{leg:.5}};
+AB.quad=function(C,k,sp){
+ const {E,B,T,LF,BL,add,V3,sides,AG}=C;const Q=QCFG[k],P=Object.assign({},sp.p,PF[k]||{}),{L,H,W,leg,lr,neck,nth,hl,hang,tail}=P;
+ const cy=leg+H*.85,PI=Math.PI,cos=Math.cos,sin=Math.sin;
+ const nx=.82*L,ny=cy+.3*H,nr=H*.45,nex=nx+cos(nth)*neck,ney=ny+sin(nth)*neck,d0=cos(hang),d1=sin(hang),p0=-d1,p1=d0;
+ const HP=(u,w,z=0)=>[nex+d0*hl*u+p0*hl*w,ney+d1*hl*u+p1*hl*w,z*hl];
+ const V=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+ /* ---- kulit siluet ---- */
+ const bodyW=t=>W*Math.sqrt(Math.max(.0004,1-Math.pow(2*t-1,2)))+.01,bodyH=t=>H*Math.sqrt(Math.max(.0004,1-Math.pow(2*t-1,2)))+.01;
+ C.skin(new THREE.Mesh(AG.loft([[-L,cy,0],[0,cy,0],[L,cy+.05*H,0]],bodyW,bodyH,20,24),null));
+ C.skin(new THREE.Mesh(AG.loft([[nx-.05,ny,0],[(nx+nex)/2,(ny+ney)/2,0],[nex,ney,0]],t=>nr*(1.1-.35*t),t=>nr*(1.15-.4*t),14),null));
+ C.skin(new THREE.Mesh(AG.loft([HP(.0,0),HP(.45,-.02),HP(1.02*Q.sn,-.08)],t=>hl*(.2-.1*t)*(.8+.4*sin(PI*Math.min(1,t*1.2))),t=>hl*(.2-.12*t),12),null));
+ const zf=W*.62,xf=.58*L,xh=-.62*L;
+ sides(s=>{C.skin(new THREE.Mesh(AG.loft([[xf,cy-.2*H,zf*s],[xf,.04,zf*s]],t=>lr*(1.3-.7*t),t=>lr*(1.3-.7*t),10),null));C.skin(new THREE.Mesh(AG.loft([[xh,cy-.1*H,zf*s],[xh,.04,zf*s]],t=>lr*(1.7-1*t),t=>lr*(1.7-1*t),10),null));});
+ /* ---- tulang belakang ---- */
+ const S5=[nx-.05,ny+nr*.6,0],A=[nex-d0*hl*.02,ney+nr*.3,0];
+ const SPN=[A,V(A,S5,.5).map((x,i)=>i===1?x+nr*.15:x),S5,[.42*L,cy+.78*H,0],[0,cy+.62*H,0],[-.4*L,cy+.58*H,0],[-.8*L,cy+.5*H,0],[-.98*L,cy+.42*H,0],[-1.04*L,cy+.2*H,0],[-1.05*L,cy+.3*H-tail*.75,0]];
+ const cv=new THREE.CatmullRomCurve3(SPN.map(p=>V3(...p)));
+ const uAtX=x=>{let best=0,bd=9;for(let i=0;i<=800;i++){const u=i/800,p=cv.getPointAt(u);if(u<.2)continue;const d=Math.abs(p.x-x);if(d<bd){bd=d;best=u;}}return best;};
+ const uA=.0,uC=uAtX(.64*L),uT1=uAtX(.6*L),uT2=uAtX(.06*L),uL1=uAtX(.03*L),uL2=uAtX(-.66*L),uS1=uAtX(-.68*L),uS2=uAtX(-.95*L),uCa=uAtX(-.97*L);
+ const rv=H*.095*(k==='kuda'?.95:1);
+ const dorsal=T=>{const n=V3(-T.y,T.x,0).normalize();if(n.y<0)n.negate();return n;};
+ const vert=(id,u,gap,r,sp_h,sp_lean,tr_len,o={})=>{const p=cv.getPointAt(u),Tg=cv.getTangentAt(u),n=dorsal(Tg);
+  const a=p.clone().addScaledVector(Tg,-gap*.42),b=p.clone().addScaledVector(Tg,gap*.42);
+  const m=add(id,new THREE.CylinderGeometry(r,r*1.05,gap*.84,12),null);AG.orient(m,a.toArray(),b.toArray());
+  const arch=add(id,new THREE.Mesh(AG.blob(gap*.4,r*.55,r*.7,.05,2,12,8)),null);arch.position.copy(p).addScaledVector(n,r*.95);arch.quaternion.setFromUnitVectors(V3(1,0,0),Tg);
+  if(sp_h>0){const dir=n.clone().multiplyScalar(1).addScaledVector(Tg,sp_lean).normalize();const s0=p.clone().addScaledVector(n,r*1.2),s1=s0.clone().addScaledVector(dir,sp_h);
+   const sg=add(id,new THREE.CylinderGeometry(gap*.09,gap*.17,sp_h,8),null);AG.orient(sg,s0.toArray(),s1.toArray());}
+  if(tr_len>0)[1,-1].forEach(s=>{const t=add(id,new THREE.Mesh(AG.blob(gap*.36,r*.2,tr_len*.5,.04,3,10,6)),null);t.position.copy(p).addScaledVector(n,r*.3);t.position.z=s*tr_len*.5;t.quaternion.setFromUnitVectors(V3(1,0,0),Tg);});
+  return {p,Tg,n};};
+ const span=(u0,u1,n)=>{const a=[];for(let i=0;i<n;i++)a.push(u0+(u1-u0)*(i+.5)/n);return a;};
+ const gapOf=(u0,u1,n)=>cv.getLength()*(u1-u0)/n;
+ // servikal
+ const cu=span(uA,uC,Q.c),cg=gapOf(uA,uC,Q.c);
+ cu.forEach((u,i)=>{const id=i===0?'atlas':i===1?'axis':'vert_c';const hs=i===1?H*.28:(i===Q.c-1?H*.3:H*.1);
+  if(i===0){const r=vert(id,u,cg,rv*1.15,0,0,0);[1,-1].forEach(s=>{const w=add(id,new THREE.Mesh(AG.blob(cg*.4,rv*.15,rv*2.1,.04,5,12,8)),null);w.position.copy(r.p).addScaledVector(r.n,-rv*.2);w.position.z=s*rv*2.1;w.quaternion.setFromUnitVectors(V3(1,0,0),r.Tg);});}
+  else vert(id,u,cg,rv*(1.0+.05*i/Q.c),hs,-.1,i>1?rv*1.7:0);});
+ const tu=span(uT1,uT2,Q.t),tg=gapOf(uT1,uT2,Q.t),TV=[];
+ tu.forEach((u,i)=>{const bell=Math.pow(sin(PI*Math.min(1,(i+.5)/Q.t*1.25)),1.5);const hs=H*(.12+.38*bell*Q.wy);TV.push(vert('vert_t',u,tg,rv,hs,.42-.5*(i/Q.t),0));});
+ const lu=span(uL1,uL2,Q.l),lg=gapOf(uL1,uL2,Q.l);lu.forEach(u=>vert('vert_l',u,lg,rv*1.05,H*.22,-.05,W*.9));
+ {const s0=cv.getPointAt(uS1),s1=cv.getPointAt(uS2),Tg=cv.getTangentAt((uS1+uS2)/2),n=dorsal(Tg);const m=add('sacrum',AG.loft([s0.toArray(),s1.toArray()],t=>rv*(1.3-.4*t)+0.0,t=>rv*(1.3-.4*t),12,6),null);
+  const pk=add('sacrum',new THREE.Mesh(AG.blob(Math.abs(s1.x-s0.x)*.5,H*.07,rv*.5,.05,4)),null);pk.position.copy(s0).add(s1).multiplyScalar(.5).addScaledVector(n,rv*1.3);
+  [1,-1].forEach(s=>{const w=add('sacrum',new THREE.Mesh(AG.blob(Math.abs(s1.x-s0.x)*.42,rv*.5,rv*1.8,.05,6)),null);w.position.copy(s0).add(s1).multiplyScalar(.5);w.position.z=s*rv*1.5;});}
+ const cau=span(uCa,1,Q.ca),cag=gapOf(uCa,1,Q.ca);cau.forEach((u,i)=>vert('vert_ca',u,cag,rv*(.78*(1-i/Q.ca)+.15),0,0,0));
+ /* ---- sternum dan iga ---- */
+ const yb=cy-.88*H,sx0=.6*L,sx1=.1*L;const nS=Math.min(8,Q.t-3);
+ for(let i=0;i<nS;i++){const x=sx0+(sx1-sx0)*i/(nS-1);add('sternum',AG.blob(.027*L,H*.05,W*.12,.04,i,12,8),[x,yb,0]);}
+ add('sternum',new THREE.Mesh(AG.blob(.04*L,H*.012,W*.2,.03,9,12,8)),[sx1-.04*L,yb+.02*H,0],{});
+ C.cartX=[];
+ tu.forEach((u,i)=>{const p=TV[i].p,tfrac=i/(Q.t-1);const xv=p.x;
+  const floating=i>=Q.t-2,costal=i>=Math.round(Q.t*.6);
+  const endx=sx0+(sx1-sx0)*Math.min(1,i/(nS-1));const endx2=costal?xv-.05*L-.02*L*(i-Q.t*.6):endx;
+  sides(s=>{
+   const dy=p.y-yb;const pts=[[p.x,p.y,s*.07*W],[p.x-.012*L,p.y-dy*.16,s*W*.72],[p.x-.04*L,p.y-dy*.5,s*W*.97],[p.x-.07*L-.003*L*i,yb+dy*.15,s*W*.66]];
+   LF('costae',pts,t=>H*.016*(1-.25*t)+.003,t=>H*.07*(1-.5*t)+.004,8);
+   if(!floating){const q=pts[3];const end=i<nS?[endx,yb,s*W*.1]:[q[0]-.04*L,yb+.04*H,s*W*.2];LF('cartilago_costalis',[q,[ (q[0]+end[0])/2,(q[1]+end[1])/2-.03*H,(q[2]+end[2])/2],end],H*.015,H*.05,6);}
+   else LF('cartilago_costalis',[pts[3],[pts[3][0]-.03*L,pts[3][1]+.1*H,pts[3][2]*.8]],H*.012,H*.04,6);});});
+ /* ---- tengkorak ---- */
+ const sn=Q.sn,sdir=u=>0;
+ {add('cranium',AG.blob(hl*.26,hl*.2,hl*.17,.03,2),HP(.17,.02));
+  [1,-1].forEach(s=>{add('cranium',new THREE.Mesh(AG.blob(hl*.06,hl*.07,hl*.03,.03,1,12,8)),HP(.3,.17,.16*s));});
+  const ros=add('cranium',AG.loft([HP(.3,.0),HP(.3+.35*sn,-.02),HP(.3+.7*sn,-.055)],t=>hl*(.14-.075*t),t=>hl*(.15-.085*t),14),null);
+  add('cranium',AG.blob(hl*.04,hl*.07,hl*.06,.03,3),HP(.3+.74*sn,-.055));
+  sides(s=>{const t=add('cranium',new THREE.TorusGeometry(hl*.055,hl*.012,8,16),null);t.position.set(...HP(.34,.15,.15*s));t.rotation.set(0,PI/2,0);t.rotation.z=hang;
+   LF('cranium',[HP(.34,.1,.15*s),HP(.17,.08,.2*s),HP(.1,-.02,.13*s)],hl*.012,hl*.012,6);});
+  // mandibula
+  sides(s=>{LF('mandibula',[HP(.1,-.1,.1*s),HP(.28,-.15,.1*s),HP(.28+.55*sn,-.16,.06*s),HP(.28+.7*sn,-.1,.03*s)],t=>hl*(.02+.015*(1-t)),t=>hl*(.045-.012*t),10);
+   const r=add('mandibula',new THREE.Mesh(AG.blob(hl*.05,hl*.1,hl*.01,.04,6,14,8)),HP(.12,-.07,.12*s));});
+  // gigi
+  const tg=(arc,r0,n,len,off)=>{for(let i=0;i<n;i++){const u=arc[0]+(arc[1]-arc[0])*(i/Math.max(1,n-1));[1,-1].forEach(s=>{const w=off,top=w>0;const c=add('dentes',new THREE.ConeGeometry(hl*r0,hl*len,6),null);c.position.set(...HP(u,top?-.07:-.115,.07*s*(0.7+.3*Math.min(1,i/3))));c.rotation.z=hang+(top?PI:0);});}};
+  const incU=.3+.7*sn;
+  if(Q.teeth==='rum'){for(let i=0;i<4;i++)[1,-1].forEach(s=>{if(i<4){const c=add('dentes',new THREE.BoxGeometry(hl*.03,hl*.05,hl*.018),null);c.position.set(...HP(.3+.72*sn+i*0,-.125,(-.05+.033*i)*(s)));c.position.z=hl*(.015+.03*i)*s*.7*0+hl*(.012+.026*i)*s;c.rotation.z=hang;}});tg([.3+.3*sn,.3+.6*sn],.02,6,.07,-1);tg([.3+.3*sn,.3+.6*sn],.02,6,.07,1);}
+  else if(Q.teeth==='eq'){tg([incU-.02,incU],.02,6,.08,1);tg([incU-.02,incU],.02,6,.08,-1);tg([.3+.3*sn,.3+.68*sn],.025,6,.09,1);tg([.3+.3*sn,.3+.68*sn],.025,6,.09,-1);}
+  else{tg([incU-.03,incU],.012,3,.05,1);tg([incU-.03,incU],.012,3,.05,-1);tg([incU-.1,incU-.1],.025,1,.13*(k==='kucing'?1.1:1),1);tg([incU-.1,incU-.1],.025,1,.12,-1);tg([.3+.35*sn,.3+.6*sn],.02,k==='kucing'?3:5,.06,1);tg([.3+.35*sn,.3+.6*sn],.02,k==='kucing'?3:5,.06,-1);}
+  if(Q.horn){sides(s=>{const goat=Q.horn==='goat';const pts=goat?[HP(.14,.17,.1*s),HP(.07,.34,.15*s),HP(-.12,.5,.18*s),HP(-.32,.55,.16*s)]:[HP(.12,.17,.12*s),HP(.06,.34,.28*s),HP(.2,.46,.32*s),HP(.38,.55,.26*s)];
+   LF('cornu',pts,t=>hl*.045*(1-t*.9)+.002,t=>hl*.045*(1-t*.9)+.002,10);});}}
+ /* ---- tulang anggota depan dan belakang ---- */
+ const yT=cy-.8*H;// siku
+ const sj=[xf+.05*L,cy-.12*H,zf*.88],ew=[xf-.07*L,yT,zf],cw=[xf-.0*L,.04+(yT-.04)*Q.ca1[1],zf],ff=[xf+.01*L,.04+(yT-.04)*Q.ca1[2],zf];
+ const wt=[.47*L,cy+.82*H,zf*.62];
+ sides(s=>{const Z=p=>[p[0],p[1],p[2]*s];
+  // skapula
+  const gl=Z(sj),tp=Z(wt);const ls=C.dist(gl,tp),ux=V3(...tp).sub(V3(...gl)).normalize(),uz=V3(0,0,s).normalize();const uy=V3().crossVectors(uz,ux).normalize();
+  const pg=add('scapula',AG.plate([[0,-ls*.06],[ls*.1,ls*.04],[ls*.82,-ls*.22],[ls,-ls*.18],[ls,ls*.18],[ls*.88,ls*.24],[ls*.2,ls*.08]].map(q=>[q[0],q[1]]),H*.04),null);
+  const M=new THREE.Matrix4().makeBasis(ux,uy,uz);pg.applyMatrix4(M);pg.position.copy(V3(...gl)).addScaledVector(uz,-H*.02);
+  // spina skapula
+  LF('scapula',[V3(...gl).addScaledVector(ux,ls*.2).addScaledVector(uz,H*.03).toArray(),V3(...gl).addScaledVector(ux,ls*.9).addScaledVector(uz,H*.05).toArray()],H*.025,H*.04,6);
+  // lengan
+  B('humerus',C.dist(gl,Z(ew)),lr*.5,gl,Z(ew),{epi:1.9,mid:.8});
+  const eo=[ew[0]-lr*.9,yT+lr*.4,ew[2]*s];
+  B('radius',C.dist(Z(ew),Z(cw)),lr*.46,[ew[0]+lr*.05,ew[1]-.02,ew[2]*s],Z(cw),{epi:1.55,mid:.8});
+  const ul=add('ulna',AG.loft([Z([ew[0]-lr*1.1,ew[1]+lr*.9,ew[2]]),Z([ew[0]-lr*.35,ew[1]-.02,ew[2]]),Z([ew[0]-lr*.2,(ew[1]+cw[1])/2+.08,ew[2]]),Z([cw[0]-lr*.1,cw[1]+.03,cw[2]])],t=>lr*(.55-.35*t),t=>lr*(.5-.25*t),8),null);
+  // karpal
+  for(let r=0;r<2;r++)for(let c=0;c<(r?4:3);c++)add('carpus',AG.blob(lr*.3,lr*.26,lr*.28,.1,r*4+c,10,8),[cw[0]+(c-1.2)*lr*.05*0+lr*(c-1)*.4*0,cw[1]+lr*(r?-.2:.28),(cw[2]+lr*(c-1.1)*.3)*s]);
+  // metakarpal dan jari
+  const toe=Q.dig;
+  if(k==='kuda'){B('metacarpus',C.dist(Z(cw),Z(ff)),lr*.5,Z(cw),Z(ff),{epi:1.4,mid:.9});sides2(s,lr,Z(cw),Z(ff),'metacarpus');}
+  if(k==='sapi'||k==='kambing'){B('metacarpus',C.dist(Z(cw),Z(ff)),lr*.52,Z(cw),Z(ff),{epi:1.45,mid:.85});}
+  if(Q.hoof){const tipx=ff[0]+.075*L,tip=[tipx,.045,ff[2]];const nd=Q.dig;
+   for(let j=0;j<nd;j++){const zo=nd===1?0:(j?1:-1)*lr*.52;const F=[ff[0],ff[1],(ff[2]*s+zo)],Tp=[tipx,.05,F[2]];
+    const p1=V(F,Tp,.42),p2=V(F,Tp,.75);p1[1]+=.015;
+    B('phalanges_d',C.dist(F,p1),lr*.34,F,p1,{epi:1.4,mid:.8});B('phalanges_d',C.dist(p1,p2),lr*.32,p1,p2,{epi:1.4,mid:.8});
+    const g=add('ungula',AG.blob(lr*.48,lr*.34,lr*.3,.04,j,12,8),null);g.position.set(...V(p2,Tp,.5));g.rotation.z=-.5;
+    [-1,1].forEach(q=>add('phalanges_d',AG.blob(lr*.14,lr*.14,lr*.14,.02,q+3,8,6),[F[0]-lr*.1,F[1]-lr*.05,F[2]+q*lr*.18]));}}
+  else{ // karnivora: jari
+   const nd=4;for(let j=0;j<nd;j++){const zo=(j-1.5)*lr*.95,F=[ff[0],ff[1],cw[2]*s+zo*s],c0=[cw[0],cw[1]-lr*.1,cw[2]*s+zo*s*.6];const tip=[ff[0]+lr*2.0,.03,F[2]+zo*.2*s];
+    B('metacarpus',C.dist(c0,F),lr*.2,c0,F,{epi:1.4,mid:.9});const p1=V(F,tip,.45);B('phalanges_d',C.dist(F,p1),lr*.2,F,p1,{epi:1.3,mid:.9});
+    const p2=V(F,tip,.85);B('phalanges_d',C.dist(p1,p2),lr*.17,p1,p2,{epi:1.3,mid:.9});
+    const cl=add('ungula',new THREE.ConeGeometry(lr*.12,lr*.5,6),null);cl.position.set(...V(p2,tip,1));cl.rotation.z=-PI/2-.3+(k==='kucing'?.55:0);cl.position.x+=lr*.12;cl.position.y+=(k==='kucing'?lr*.1:-lr*.02);}
+   const dc=[cw[0]-lr*.2,cw[1]-lr*.5,cw[2]*s-s*lr*.6];add('phalanges_d',AG.blob(lr*.15,lr*.15,lr*.15,.03,1,8,6),dc);}
+ });
+ function sides2(s,lr,a,b,id){const spl=[-1,1].forEach(q=>{});}
+ /* ---- panggul dan tungkai belakang ---- */
+ const hjp=[xh+.07*L,cy-.04*H,zf*.88],stf=[hjp[0]+.14*L,cy-.62*H,zf],hk=[stf[0]-.15*L,.04+(stf[1]-.04)*Q.ca2[0],zf],fh=[hk[0]+.015*L,.04+(stf[1]-.04)*Q.ca2[1],zf];
+ sides(s=>{const Z=p=>[p[0],p[1],p[2]*s];const hj=Z(hjp);
+  // ilium
+  const wing=[[-.52*L,cy+.78*H,zf*.9],[-.97*L,cy+.5*H,zf*.5]];const tc=[-.5*L,cy+.62*H,zf*1.35*s],ts=[-.9*L,cy+.55*H,zf*.95*s];
+  const il=add('os_coxae',AG.loft([hj,[ (hj[0]+tc[0])/2,(hj[1]+tc[1])/2,hj[2]*1.1],tc],t=>W*.3*(.5+.5*t)+.01,t=>H*.035*(1-.4*t)+.01,10),null);
+  const ilw=add('os_coxae',new THREE.Mesh(AG.blob(W*.5,H*.012,W*.34,.05,2,14,8)),null);ilw.position.set(-.62*L,cy+.7*H,zf*1.1*s);ilw.rotation.set(0,0,.2);ilw.scale.set(W*.55,H*.025,W*.4);
+  add('os_coxae',AG.blob(lr*.5,lr*.5,lr*.5,.05,3),hj);
+  LF('os_coxae',[hj,[hj[0]-.2*L,hj[1]+.12*H,hj[2]*.7],[-.97*L,cy+.0*H,zf*.45*s]],H*.03,H*.045,8);
+  LF('os_coxae',[hj,[hj[0]-.06*L,hj[1]-.18*H,hj[2]*.6],[-.78*L,cy-.5*H,zf*.15*s]],H*.03,H*.03,8);
+  LF('os_coxae',[[-.97*L,cy+.0*H,zf*.45*s],[-.97*L,cy-.15*H,zf*.15*s],[-.8*L,cy-.5*H,zf*.15*s]],H*.02,H*.03,8);
+  // femur
+  const kn=Z(stf);B('femur',C.dist(hj,kn),lr*.58,hj,kn,{epi:1.9,mid:.8});
+  add('patella',AG.blob(lr*.4,lr*.5,lr*.3,.05,1),[kn[0]+lr*.4,kn[1]+lr*.1,kn[2]]);
+  const hkk=Z(hk);B('tibia',C.dist(kn,hkk),lr*.52,kn,hkk,{epi:1.6,mid:.8});
+  if(k==='anjing'||k==='kucing')B('fibula',C.dist(kn,hkk)*.95,lr*.1,[kn[0]-lr*.2,kn[1]-.03,kn[2]],[hkk[0]-lr*.2,hkk[1]+.03,hkk[2]],{epi:1.4,mid:1});
+  const ca=add('tarsus',AG.blob(lr*.45,lr*1.4,lr*.35,.05,2),null);ca.position.set(hkk[0]-lr*.7,hkk[1]+lr*.7,hkk[2]);ca.rotation.z=-.35;
+  [[0,.0],[1,.5],[2,-.3]].forEach(([i,o])=>add('tarsus',AG.blob(lr*.3,lr*.25,lr*.3,.1,i),[hkk[0]+lr*(.1+o*.1),hkk[1]-lr*(.1+i*.35)+lr*.1,hkk[2]]));
+  const fhh=Z(fh);B('metatarsus',C.dist(hkk,fhh),lr*.5,[hkk[0]+lr*.1,hkk[1]-lr*.7,hkk[2]],fhh,{epi:1.4,mid:.85});
+  if(Q.hoof){const tipx=fhh[0]+.08*L;const nd=Q.dig;for(let j=0;j<nd;j++){const zo=nd===1?0:(j?1:-1)*lr*.52;const F=[fhh[0],fhh[1],fhh[2]+zo],Tp=[tipx,.05,F[2]];const p1=V(F,Tp,.42),p2=V(F,Tp,.75);p1[1]+=.015;
+    B('phalanges_b',C.dist(F,p1),lr*.34,F,p1,{epi:1.4,mid:.8});B('phalanges_b',C.dist(p1,p2),lr*.32,p1,p2,{epi:1.4,mid:.8});const g=add('ungula',AG.blob(lr*.48,lr*.34,lr*.3,.04,j,12,8),null);g.position.set(...V(p2,Tp,.5));g.rotation.z=-.5;}}
+  else{for(let j=0;j<4;j++){const zo=(j-1.5)*lr*.95,F=[fhh[0],fhh[1],fhh[2]+zo*s],c0=[hkk[0]+lr*.2,hkk[1]-lr*.8,fhh[2]+zo*s*.6],tip=[fhh[0]+lr*2.0,.03,F[2]];
+    B('metatarsus',C.dist(c0,F),lr*.2,c0,F,{epi:1.4,mid:.9});const p1=V(F,tip,.45),p2=V(F,tip,.85);B('phalanges_b',C.dist(F,p1),lr*.2,F,p1,{epi:1.3,mid:.9});B('phalanges_b',C.dist(p1,p2),lr*.17,p1,p2,{epi:1.3,mid:.9});
+    const cl=add('ungula',new THREE.ConeGeometry(lr*.12,lr*.5,6),null);cl.position.set(...V(p2,tip,1));cl.rotation.z=-PI/2-.3+(k==='kucing'?.55:0);cl.position.x+=lr*.12;}}
+ });
+ /* ---- organ dalam: dada ---- */
+ const xd=.16*L,zl=-1,zr=1;// +z = kanan hewan, -z = kiri
+ add('diaphragma',new THREE.SphereGeometry(1,28,16,0,PI*2,0,PI/2),[xd,cy-.05*H,0],{rot:[0,0,-PI/2]}).scale.set(H*.8,L*.07,W*.85);
+ add('cor',AG.blob(L*.1,H*.34,W*.24,.04,3,24,16),[.5*L,cy-.42*H,-.07*W],{rot:[0,0,.18]});
+ add('cor',AG.blob(L*.045,H*.13,W*.1,.05,5,16,10),[.55*L,cy-.12*H,.12*W]);add('cor',AG.blob(L*.04,H*.1,W*.09,.05,6,16,10),[.57*L,cy-.15*H,-.2*W]);
+ add('aorta',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(.52*L,cy-.2*H,-.02*W),V3(.55*L,cy+.05*H,-.04*W),V3(.46*L,cy+.28*H,-.12*W),V3(.2*L,cy+.38*H,-.12*W),V3(-.3*L,cy+.4*H,-.1*W),V3(-.65*L,cy+.4*H,-.05*W)]),40,H*.035,10,false)),null);
+ add('v_cava',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-.2*L,cy+.28*H,.15*W),V3(.1*L,cy+.15*H,.17*W),V3(.3*L,cy-.15*H,.18*W),V3(.52*L,cy-.25*H,.1*W)]),24,H*.04,10,false)),null);
+ add('v_cava',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(.58*L,cy-.15*H,.06*W),V3(.72*L,cy+.0*H,.04*W),V3(nx,ny-nr*.1,.12*nr*1)]),14,H*.026,10,false)),null);
+ // paru: kanan 4 lobus, kiri 2 lobus
+ const lg2=(id,s,x,y,rx,ry,rz,seed)=>add(id,AG.blob(rx,ry,rz,.06,seed,22,14),[x,y,s*W*.45],{rot:[0,0,.05]});
+ [['pulmo_d',1],['pulmo_s',-1]].forEach(([id,s])=>{lg2(id,s,.28*L,cy+.08*H,L*.2,H*.46,W*.3,s+3);lg2(id,s,.5*L,cy+.0*H,L*.16,H*.3,W*.25,s+5);lg2(id,s,.62*L,cy-.1*H,L*.09,H*.2,W*.2,s+7);if(s>0)lg2(id,s,.4*L,cy-.4*H,L*.09,H*.18,W*.2,9);});
+ // trakea, laring, esofagus
+ const trPts=[HP(.02,-.07),[nex-d0*hl*.02,ney-nr*.45,0],[(nx+nex)/2,(ny+ney)/2-nr*.5,0],[nx,ny-nr*.35,0],[.6*L,cy+.1*H,0]];
+ add('trachea',AG.loft(trPts,t=>nr*.2+.004,t=>nr*.2+.004+0,16,70),null);
+ add('larynx',AG.blob(hl*.07,hl*.09,hl*.06,.05,3),HP(.02,-.1));
+ add('esophagus',AG.loft([[nex-d0*hl*.02,ney-nr*.2,0],[(nx+nex)/2,(ny+ney)/2-nr*.15,0],[nx,ny-nr*.05,-nr*.06],[.55*L,cy+.2*H,-.04*W],[xd,cy+.12*H,-.07*W]],nr*.1,nr*.1,10),null);
+ // otak dan sumsum
+ add('brain',AG.blob(hl*.13,hl*.1,hl*.1,.05,2,22,14),HP(.18,.04));
+ add('medulla_spinalis',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(...HP(.08,.0)),...[.12,.4,.7,.85].map(u=>cv.getPointAt(u).add(V3(0,-.0,0)))]),60,rv*.35,8,false)),null);
+ // saraf besar
+ sides(s=>{const ish=[[hjp[0]-.08*L,hjp[1]-.02,zf*.7*s],[hjp[0]-.05*L,hjp[1]-.12*H,zf*.78*s],[stf[0]-.13*L,stf[1]-.02,zf*.95*s],[hk[0]+.01,hk[1]+.05,zf*s]];C.T('n_ischiadicus',ish,lr*.1);
+  C.T('n_radialis',[[sj[0]-.04*L,sj[1]+.05,zf*.5*s],[ew[0]+.04*L,ew[1]+.2*H,zf*.95*s],[cw[0],cw[1]+.1,zf*s]],lr*.08);
+  C.T('plexus_brachialis',[[.66*L,cy+.35*H,.15*W*s],[.6*L,cy+.05*H,zf*.6*s],[sj[0]-.01*L,sj[1],zf*.75*s]],lr*.1);
+  C.T('v_jugularis',[[nex-d0*hl*.03,ney-nr*.7,nr*.85*s],[(nx+nex)/2,(ny+ney)/2-nr*.8,nr*.85*s],[nx+.02*L,ny-nr*.75,nr*.7*s],[.66*L,cy-.15*H,W*.3*s]],H*.026);
+  C.T('a_carotis',[[nex-d0*hl*.03,ney-nr*.5,nr*.3*s],[(nx+nex)/2,(ny+ney)/2-nr*.45,nr*.4*s],[nx,ny-nr*.3,nr*.3*s]],H*.018);});
+ /* ---- organ perut ---- */
+ const AZ=(z)=>z*W;
+ if(Q.stom==='rum'){
+  const rm=(x,y,z,rx,ry,rz,sd)=>add('rumen',AG.blob(rx,ry,rz,.08,sd,26,16),[x,y,AZ(z)]);
+  rm(-.2*L,cy-.05*H,-.4,L*.42,H*.62,W*.5,1);rm(-.05*L,cy+.35*H,-.3,L*.3,H*.28,W*.45,2);rm(-.55*L,cy-.22*H,-.3,L*.17,H*.35,W*.4,3);rm(-.32*L,cy-.55*H,-.3,L*.3,H*.22,W*.45,4);rm(.08*L,cy-.5*H,-.28,L*.12,H*.25,W*.35,5);
+  add('reticulum',AG.blob(L*.07,H*.2,W*.2,.1,3,18,12),[.12*L,cy-.52*H,-.15*W]);
+  add('omasum',AG.blob(L*.1,H*.22,W*.2,.08,6,18,12),[.1*L,cy-.25*H,.42*W]);
+  add('abomasum',AG.loft([[.12*L,cy-.62*H,.1*W],[-.05*L,cy-.72*H,.28*W],[-.22*L,cy-.68*H,.4*W]],t=>W*.17*(1-.4*t),t=>H*.15*(1-.45*t),12),null);
+  add('esophagus',AG.loft([[xd+.0*L,cy+.12*H,-.07*W],[xd-.03*L,cy+.0*H,-.12*W]],nr*.1,nr*.1,10),null);
+ }else if(Q.stom==='eq'){
+  add('gaster',AG.blob(L*.12,H*.22,W*.22,.06,4,20,14),[.08*L,cy-.1*H,-.38*W]);
+ }else{
+  add('gaster',AG.loft([[xd-.02*L,cy-.1*H,-.2*W],[xd-.12*L,cy-.35*H,-.18*W],[xd-.14*L,cy-.5*H,.0],[xd-.12*L,cy-.35*H,.2*W]],t=>W*(.32-.15*t),t=>H*(.34-.15*t),14),null);
+ }
+ // hati
+ const hep=(x,y,z,rx,ry,rz,sd)=>add('hepar',AG.blob(rx,ry,rz,.05,sd,22,14),[x,y,z]);
+ if(Q.stom==='rum'){hep(.1*L,cy+.0*H,.45*W,L*.1,H*.5,W*.38,1);hep(.1*L,cy+.15*H,.3*W,L*.07,H*.28,W*.2,2);}
+ else if(Q.stom==='eq'){hep(.12*L,cy+.05*H,.38*W,L*.12,H*.55,W*.5,1);hep(.1*L,cy-.15*H,-.15*W,L*.08,H*.3,W*.28,2);hep(.1*L,cy+.15*H,.02,L*.07,H*.3,W*.2,3);}
+ else{hep(xd-.08*L,cy-.15*H,.3*W,L*.1,H*.3,W*.3,1);hep(xd-.08*L,cy-.15*H,-.1*W,L*.1,H*.32,W*.3,2);hep(xd-.12*L,cy-.35*H,.1*W,L*.07,H*.2,W*.2,3);hep(xd-.1*L,cy-.08*H,.1*W,L*.06,H*.2,W*.12,4);}
+ if(Q.gb)add('vesica_fellea',AG.blob(L*.03,H*.06,W*.06,.04,2),[xd-(Q.stom==='mono'?.12:.0)*L,cy-.35*H-(Q.stom==='rum'?.02:0),.32*W]);
+ // limpa
+ if(Q.spl==='rum')add('lien',AG.blob(L*.07,H*.35,W*.04,.04,2),[.0*L,cy+.3*H,-.62*W]);
+ else if(Q.spl==='long')add('lien',AG.loft([[.05*L,cy+.4*H,-.5*W],[-.05*L,cy+.0*H,-.62*W],[-.1*L,cy-.35*H,-.5*W]],W*.05,H*.14,10),null);
+ else add('lien',AG.loft([[xd-.1*L,cy-.3*H,-.3*W],[xd-.2*L,cy-.45*H,-.15*W],[xd-.28*L,cy-.35*H,.0]],W*.04,H*.1,10),null);
+ // pankreas
+ add('pancreas',AG.loft([[.05*L,cy-.2*H,.28*W],[-.05*L,cy-.12*H,.18*W],[-.12*L,cy-.18*H,.05*W]],W*.04,H*.07,8),null);
+ // usus
+ const coil=(id,cx,cyy,cz,rx,ry,rz,turns,r,seed)=>{const pts=[];const n=turns*10;for(let i=0;i<=n;i++){const t=i/n,a=t*turns*PI*2;const g=Math.sin(a*.5+seed)*.35;pts.push([cx+Math.cos(a*.65+seed)*rx*(.6+.4*Math.sin(t*PI)),cyy+Math.sin(a)*ry*(.7+g),cz+Math.cos(a*1.3)*rz*(.6+.4*Math.sin(t*PI))]);}
+  return add(id,new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),n*5,r,8,false)),null);};
+ if(Q.stom==='rum'){coil('usus_halus',-.2*L,cy-.3*H,.38*W,L*.2,H*.3,W*.3,6,H*.04,1);
+  const sc=[];for(let i=0;i<=60;i++){const a=i/60*PI*5.2,r=1-i/60*.6;sc.push([-.3*L+Math.cos(a)*L*.07*r,cy+.15*H+Math.sin(a)*H*.12*r,.35*W+(i/60-.5)*W*.12]);}
+  add('colon',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sc.map(p=>V3(...p))),200,H*.045,8,false)),null);
+  add('caecum',AG.loft([[-.4*L,cy+.28*H,.4*W],[-.55*L,cy+.15*H,.38*W],[-.7*L,cy+.0*H,.3*W]],t=>W*.13*(1-.3*t),t=>H*.13*(1-.3*t),12),null);}
+ else if(Q.cec==='big'){
+  add('caecum',AG.loft([[-.35*L,cy+.35*H,.45*W],[-.3*L,cy+.0*H,.5*W],[-.1*L,cy-.5*H,.25*W]],t=>W*.3*Math.sin(PI*(.15+.85*t))+.02,t=>H*.2*(1-.3*t),16),null);
+  const vc=[[ .0,cy-.75*H,-.3],[ .22*L,cy-.75*H,-.05],[ .2*L,cy-.8*H,.2],[ -.4*L,cy-.75*H,.2],[ -.55*L,cy-.6*H,.0],[ -.4*L,cy-.5*H,-.25],[ .1*L,cy-.5*H,-.28],[ .2*L,cy-.4*H,-.15]];
+  add('colon',AG.loft(vc.map(p=>[p[0],p[1],p[2]*W]),W*.17,H*.17,14,80),null);
+  add('colon',AG.loft([[.2*L,cy-.4*H,.0],[.05*L,cy+.0*H,-.15*W],[-.3*L,cy+.2*H,-.2*W],[-.6*L,cy+.05*H,-.05*W]],W*.1,H*.1,12),null);
+  coil('usus_halus',-.15*L,cy+.05*H,-.2*W,L*.18,H*.28,W*.2,6,H*.03,2);
+ }else{coil('usus_halus',-.2*L,cy-.45*H,0,L*.25,H*.25,W*.35,5,H*.035,3);add('colon',AG.loft([[-.35*L,cy+.15*H,.1*W],[-.6*L,cy+.15*H,.0],[-.8*L,cy+.15*H,.0]],H*.06,H*.06,10),null);add('caecum',AG.blob(L*.03,H*.06,H*.05,.1,1),[-.36*L,cy+.1*H,.2*W]);}
+ add('rectum',AG.loft([[-.7*L,cy+.15*H,0],[-.88*L,cy+.15*H,0],[-1.0*L,cy+.28*H,0]],t=>H*.08+t*.0,t=>H*.08,10),null);
+ // ginjal, adrenal, ureter, kandung kemih
+ const kid=(s,x,z)=>{const m=add('ren',Q.kid?AG.bean(L*.06,H*.17,W*.16,Q.kid):AG.bean(L*.05,H*.14,W*.14,0),[x,cy+.38*H,z*W],{rot:[0,0,0]});m.rotation.y=s>0?PI:0;m.rotation.z=.15;
+  add('glandula_adrenalis',AG.blob(L*.02,H*.04,W*.04,.1,s),[x+.07*L,cy+.42*H,z*W*.9]);};
+ kid(1,-.18*L,.18);kid(-1,k==='sapi'?-.2*L:-.18*L,k==='sapi'?.0:-.18);
+ const bl=[-.78*L,cy-.52*H,0];add('vesica_urinaria',AG.blob(L*.05,H*.1,W*.11,.06,2),bl);
+ sides(s=>C.T('ureter',[[-.18*L,cy+.32*H,s*.16*W],[-.4*L,cy+.22*H,s*.15*W],[-.65*L,cy-.1*H,s*.1*W],[bl[0]+.02*L,bl[1]+.05*H,s*.05*W]],H*.01));
+ /* ---- reproduksi betina ---- */
+ const F=o=>({sex:'f',...o}),M=o=>({sex:'m',...o});
+ const vagY=cy-.3*H;
+ add('vagina',AG.loft([[-.82*L,vagY,0],[-.9*L,vagY+.02*H,0],[-.98*L,vagY+.08*H,0]],t=>W*.13+.01,t=>H*.1+.01,12),null,F());
+ add('vulva',AG.blob(L*.025,H*.12,W*.1,.05,2),[-1.02*L,cy+.02*H,0],F());add('vulva',AG.blob(L*.012,H*.02,W*.03,.02,4),[-.99*L,cy-.12*H,0],F());
+ add('cervix',AG.loft([[-.72*L,vagY,0],[-.8*L,vagY,0]],t=>W*.09*(Q.cerv==='ring'?1+.12*Math.sin(t*50):1)+.01,t=>H*.08+.01,18,24),null,F());
+ add('corpus_uteri',AG.loft([[-.62*L,vagY,0],[-.72*L,vagY,0]],t=>W*(Q.ut==='eq'?.15:.08)+.01,t=>H*(Q.ut==='eq'?.13:.07)+.01,12),null,F());
+ sides(s=>{
+  let hp;
+  if(Q.ut==='coil'){const pts=[];for(let i=0;i<=40;i++){const t=i/40,a=t*PI*5;pts.push([-.62*L+t*.18*L+Math.sin(0)*0,vagY+.05*H-t*.1*H+Math.cos(a)*H*.07*(1-t*.5),s*W*.1+s*t*W*.5+Math.sin(a)*W*.08]);}
+   add('cornu_uteri',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),120,H*.045*(1-.3*0),10,false)),null,F());hp=pts[40];}
+  else if(Q.ut==='eq'){add('cornu_uteri',AG.loft([[-.6*L,vagY+.02*H,s*W*.06],[-.48*L,vagY+.12*H,s*W*.25],[-.4*L,vagY+.05*H,s*W*.4]],t=>W*.09*(1-.4*t),t=>H*.08*(1-.4*t),12),null,F());hp=[-.4*L,vagY+.05*H,s*W*.4];}
+  else{add('cornu_uteri',AG.loft([[-.62*L,vagY+.04*H,s*W*.04],[-.45*L,vagY+.2*H,s*W*.12],[-.2*L,cy+.22*H,s*W*.18]],t=>W*.045*(1-.3*t)+.003,t=>H*.045*(1-.3*t)+.003,10),null,F());hp=[-.2*L,cy+.22*H,s*W*.18];}
+  const ov=[hp[0]+(Q.ut==='eq'?.05*L:.03*L),hp[1]+(Q.ut==='eq'?.04*H:.0),s*(Math.abs(hp[2])+W*.06)];
+  add('ovarium',k==='sapi'||k==='kambing'?AG.bean(L*.02,H*.04,W*.05,0):AG.blob(L*.025,H*.04,W*.05,.15,s+1),ov,F());
+  [[.3,.5],[-.4,.3]].forEach((q,i)=>add('ovarium',AG.blob(L*.008,H*.015,W*.02,.05,i),[ov[0]+q[0]*L*.02,ov[1]+q[1]*H*.04,ov[2]+s*W*.02],F()));
+  const tb=[];for(let i=0;i<=20;i++){const t=i/20;tb.push([hp[0]+L*.03*t+Math.sin(t*14)*L*.005,hp[1]+.03*H*Math.sin(t*9),hp[2]+s*W*.03*t]);}
+  add('tuba_uterina',new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tb.map(p=>V3(...p))),40,H*.007,6,false)),null,F());});
+ // ambing
+ const udp=[[-.55*L,cy-.9*H,0]];
+ if(Q.ud===4){[[-1,-.08],[1,-.08],[-1,.1],[1,.1]].forEach(([s,x],i)=>{add('glandula_mammae',AG.blob(L*.12,H*.2,W*.2,.05,i+1,20,14),[-.52*L+x*L*(i>1?1:0)*-.5+(i>1?.12*L:-.08*L),cy-.82*H,s*W*.22],F());add('papilla_mammae',new THREE.CylinderGeometry(H*.02,H*.03,H*.14,10),[-.52*L+(i>1?.12*L:-.08*L)+L*.0,cy-.99*H,s*W*.22],F());});}
+ else if(Q.ud===2){const ing=k==='kuda'?[-.55*L,cy-.62*H]:[-.5*L,cy-.78*H];[1,-1].forEach(s=>{add('glandula_mammae',AG.blob(L*.07,H*.13,W*.12,.05,s,16,12),[ing[0],ing[1],s*W*.14],F());add('papilla_mammae',new THREE.CylinderGeometry(H*.015,H*.022,H*.1,10),[ing[0],ing[1]-H*.14,s*W*.14],F());});}
+ else{for(let i=0;i<Q.ud/2;i++)[1,-1].forEach(s=>{const x=.25*L-i*(.9*L/(Q.ud/2)),y=cy-.8*H;add('glandula_mammae',AG.blob(L*.045,H*.025,W*.06,.05,i,12,8),[x,y,s*W*.2],F());add('papilla_mammae',new THREE.CylinderGeometry(H*.008,H*.012,H*.03,8),[x,y-H*.03,s*W*.2],F());});}
+ /* ---- reproduksi jantan ---- */
+ let sc;if(Q.scr==='pend')sc=[-.58*L,cy-1.02*H,0];else if(Q.scr==='ing')sc=[-.66*L,cy-.62*H,0];else sc=[-.97*L,cy-.15*H,0];
+ const tvert=Q.scr==='pend',ts=Q.scr==='pend'?1:(Q.scr==='ing'?.7:.5);
+ const scrG=C.add('scrotum',AG.blob(L*(tvert?.07:.1)*ts*1.6,H*(tvert?.26:.12)*ts*1.3,W*.22*ts*1.1,.03,2,20,14),sc,M());
+ sides(s=>{const tp=[sc[0],sc[1],s*W*.1*ts];
+  add('testis',AG.blob(L*(tvert?.05:.075)*ts*1.2,H*(tvert?.2:.09)*ts*1.2,W*.14*ts,.03,s+2,20,14),tp,M());
+  add('epididymis',AG.loft([[tp[0]-.01*L,tp[1]+(tvert?.18:.0)*H*ts,tp[2]+s*W*.06*ts],[tp[0]-.015*L,tp[1],tp[2]+s*W*.09*ts],[tp[0]-.01*L,tp[1]-(tvert?.17:.0)*H*ts,tp[2]+s*W*.06*ts]],t=>W*.025*ts+.006,t=>W*.025*ts+.006,8),null,M());
+  const dd=[[tp[0]-.01*L,tp[1]-(tvert?.17:.0)*H*ts,tp[2]+s*W*.06*ts],[tp[0]-.015*L,tp[1]-.0,tp[2]+s*W*.1*ts],[tp[0]+.05*L,tp[1]+.25*H*(tvert?1:.2),s*W*.1],[sc[0]+.2*L,cy-.55*H,s*W*.08],[-.8*L,cy-.5*H,s*W*.05]];
+  if(!tvert&&Q.scr==='per')dd.splice(2,1);
+  C.T('ductus_deferens',dd,H*.01,M());});
+ // kelenjar tambahan
+ const ur=[-.82*L,cy-.45*H,0];
+ if(Q.acc.includes('gl_vesicularis'))sides(s=>add('gl_vesicularis',AG.blob(L*.045,H*.07,W*.07,.12,s+2),[ur[0]-.03*L,ur[1]+.04*H,s*W*.12],M()));
+ if(Q.acc.includes('prostata'))add('prostata',AG.blob(L*(k==='anjing'?.04:.03),H*(k==='anjing'?.08:.05),W*(k==='anjing'?.1:.06),.05,3),[ur[0]-.06*L,ur[1]+.0,0],M());
+ if(Q.acc.includes('gl_bulbourethralis'))sides(s=>add('gl_bulbourethralis',AG.blob(L*.025,H*.04,W*.05,.08,s+5),[-.95*L,cy-.18*H,s*W*.1],M()));
+ // penis dan prepusium
+ const ex=[-.95*L,cy-.08*H,0];let pp;
+ if(Q.pen==='sig'){pp=[ex,[-.9*L,cy-.15*H,0],[-.8*L,cy-.35*H,0],[-.72*L,cy-.6*H,0],[-.66*L,cy-.85*H,0],[-.62*L,cy-.75*H,0],[-.58*L,cy-.9*H,0],[-.4*L,cy-.93*H,0],[-.1*L,cy-.9*H,0],[.0,cy-.85*H,0]];}
+ else if(Q.pen==='eq')pp=[ex,[-.88*L,cy-.3*H,0],[-.8*L,cy-.62*H,0],[-.6*L,cy-.82*H,0],[-.3*L,cy-.9*H,0],[-.05*L,cy-.88*H,0]];
+ else pp=[ex,[-.88*L,cy-.3*H,0],[-.8*L,cy-.5*H,0],[-.7*L,cy-.6*H,0],[-.55*L,cy-.65*H,0]];
+ add('penis',AG.loft(pp,t=>H*.04*(k==='anjing'?1:.8)*(1-.35*t)+.005,t=>H*.04*(k==='anjing'?1:.8)*(1-.35*t)+.005,10,70),null,M());
+ if(k==='anjing'){add('penis',AG.blob(L*.04,H*.06,H*.06,.06,3),[pp[4][0]-.0*L,pp[4][1]-.0,0],M());const op=add('os_penis',AG.bone(L*.18,H*.012,1,1),null,M());op.position.set(pp[4][0]+.06*L,pp[4][1],0);op.rotation.z=PI/2;}
+ if(k==='kucing')add('os_penis',AG.bone(L*.05,H*.006,1,1),[-.78*L,cy-.5*H,0],M());
+ add('preputium',AG.loft([pp[Math.max(0,pp.length-4)],pp[pp.length-1],[pp[pp.length-1][0]+.02*L,pp[pp.length-1][1]-.02,0]],t=>H*.07,t=>H*.07,12),null,M()).material.transparent=false;
+ return {sz:Math.max(.45,L/1.1)};
+};
+
+/* ====== ayam: rangka, organ, reproduksi ====== */
+AB.bird=function(C,k,sp){
+ const {E,B,T,LF,BL,add,V3,sides,AG}=C,PI=Math.PI,cos=Math.cos,sin=Math.sin;
+ const ln=(id,a,b,r,o)=>B(id,C.dist(a,b),r,a,b,Object.assign({epi:1.5,mid:.8},o||{}));
+ const sk=(g,p)=>{const m=new THREE.Mesh(g,null);m.position.set(...p);C.skin(m);};
+ sk(AG.blob(.27,.17,.15,.03,1,28,18),[-.02,.3,0]);
+ C.skin(new THREE.Mesh(AG.loft([[.18,.4,0],[.3,.5,0],[.33,.62,0]],t=>.05-.02*t,t=>.05-.02*t,12),null));
+ sk(AG.blob(.05,.045,.04,.02,2,16,12),[.33,.63,0]);
+ sides(s=>{C.skin(new THREE.Mesh(AG.loft([[-.03,.2,.07*s],[.0,.12,.07*s],[.0,.03,.07*s]],.018,.018,10),null));});
+ /* tulang belakang */
+ const SPp=[[.31,.6,0],[.345,.53,0],[.3,.46,0],[.21,.43,0],[.12,.42,0],[.02,.41,0],[-.1,.39,0],[-.22,.39,0],[-.29,.42,0],[-.31,.47,0]];
+ const cv=new THREE.CatmullRomCurve3(SPp.map(p=>V3(...p)));const at=u=>cv.getPointAt(u).toArray();
+ for(let i=0;i<14;i++)ln(i===0?'atlas':i===1?'axis':'vert_c',at(i*.46/14),at((i+.85)*.46/14),.0075);
+ for(let i=0;i<4;i++)ln('vert_t',at(.46+i*.03),at(.46+(i+.85)*.03),.008);
+ ln('sacrum',at(.58),at(.82),.011,{epi:1.2,mid:1});
+ for(let i=0;i<5;i++)ln('vert_ca',at(.82+i*.022),at(.82+(i+.85)*.022),.0065);
+ ln('vert_ca',at(.93),at(1),.009,{epi:1.1,mid:1.3});
+ /* tengkorak dan paruh */
+ add('cranium',AG.blob(.04,.032,.03,.03,3,18,12),[.33,.625,0]);
+ const bk=add('cranium',new THREE.ConeGeometry(.016,.065,10),[.395,.615,0]);bk.rotation.z=-PI/2;
+ const lj=add('mandibula',new THREE.ConeGeometry(.011,.055,8),[.385,.595,0]);lj.rotation.z=-PI/2;
+ add('brain',AG.blob(.022,.02,.02,.04,2,14,10),[.322,.635,0]);
+ /* iga, sternum, furkula */
+ sides(s=>{for(let i=0;i<7;i++){const x=.2-i*.033;T('costae',[[x,.415,.012*s],[x+.012,.35,.1*s],[x+.03,.28,.115*s],[x+.04,.24,.06*s]],.0035);}});
+ add('sternum',AG.blob(.15,.012,.06,.02,2,18,10),[.03,.235,0]);
+ add('sternum',AG.plate([[-.12,0],[-.1,-.035],[0,-.085],[.1,-.08],[.15,-.02],[.14,0]],.008),[0,.235,-.004]);
+ T('furcula',[[.14,.39,.09],[.16,.33,.05],[.17,.27,0],[.16,.33,-.05],[.14,.39,-.09]],.0042);
+ sides(s=>{ln('coracoideus',[.12,.37,.09*s],[.13,.245,.04*s],.007);ln('scapula',[.12,.385,.095*s],[-.05,.405,.09*s],.005,{epi:1,mid:1.2});
+  const S=[.11,.36,.1*s],El=[-.01,.32,.125*s],W=[.09,.315,.125*s],Tp=[-.07,.325,.13*s];
+  ln('humerus',S,El,.007);ln('radius',El,W,.0045,{});ln('ulna',[El[0],El[1]+.008,El[2]],[W[0],W[1]+.008,W[2]],.0055);
+  add('carpus',AG.blob(.01,.008,.008,.04,1),W);ln('metacarpus',W,[.02,.318,.13*s],.004);ln('phalanges_d',[.02,.318,.13*s],Tp,.0035);
+  /* panggul dan kaki */
+  add('os_coxae',AG.blob(.13,.02,.022,.03,2,16,10),[-.08,.375,.058*s]);
+  const Hp=[-.03,.31,.07*s],Kn=[.07,.25,.085*s],Hk=[-.02,.12,.08*s],Ft=[.0,.03,.075*s];
+  ln('femur',Hp,Kn,.0085);add('patella',AG.blob(.007,.007,.007,.03,1),[Kn[0]+.006,Kn[1]+.004,Kn[2]]);
+  ln('tibia',Kn,Hk,.0075);ln('fibula',[Kn[0]-.01,Kn[1]-.01,Kn[2]+.006*s],[Hk[0]-.005,Hk[1]+.03,Hk[2]+.006*s],.0028,{epi:1,mid:1});
+  add('tarsus',AG.blob(.01,.01,.009,.04,2),Hk);ln('metatarsus',Hk,Ft,.0062);
+  [-.4,0,.4].forEach(a=>{const e=[Ft[0]+.075*cos(a),.006,Ft[2]+.075*sin(a)*s];ln('phalanges_b',Ft,e,.0038);const c=add('ungula',new THREE.ConeGeometry(.004,.015,6),[e[0]+.007,.006,e[2]]);c.rotation.z=-PI/2;});
+  const eb=[Ft[0]-.035,.012,Ft[2]];ln('phalanges_b',Ft,eb,.0036);const c2=add('ungula',new THREE.ConeGeometry(.004,.014,6),[eb[0]-.006,.012,eb[2]]);c2.rotation.z=PI/2;
+ });
+ /* napas */
+ T('trachea',[[.325,.585,0],[.355,.53,0],[.32,.46,0],[.24,.405,.004],[.18,.345,0]],.0052);
+ add('syrinx',AG.blob(.012,.011,.011,.03,1),[.178,.34,0]);
+ sides(s=>{add(s>0?'pulmo_d':'pulmo_s',AG.blob(.075,.04,.034,.05,s+3,18,12),[.045,.355,.075*s]);
+  add('sacci_aeri',AG.blob(.04,.03,.03,.05,s+8,14,10),[.11,.29,.082*s]);add('sacci_aeri',AG.blob(.06,.045,.04,.05,s+9,14,10),[-.1,.29,.075*s]);});
+ /* pencernaan */
+ T('esophagus',[[.33,.58,.006],[.365,.525,.008],[.325,.46,.012],[.25,.4,.02],[.2,.335,.03],[.16,.32,.02]],.0058);
+ add('ingluvies',AG.blob(.034,.032,.03,.06,4,16,12),[.215,.335,.052]);
+ add('proventriculus',AG.blob(.022,.03,.02,.05,2,14,10),[.095,.29,-.02]);
+ add('ventriculus',AG.blob(.04,.032,.05,.04,3,18,12),[.01,.24,.0],{rot:[0,0,.1]});
+ sides(s=>add('hepar',AG.blob(.045,.042,.05,.05,s+5,18,12),[.07,.26,.055*s]));
+ add('vesica_fellea',AG.blob(.01,.014,.01,.04,2),[.065,.225,.075]);
+ add('lien',AG.blob(.011,.011,.011,.04,2),[.065,.33,.034]);
+ const dl=[[-.01,.215,.05],[-.05,.19,.062],[-.11,.185,.068],[-.15,.21,.06],[-.11,.235,.05],[-.05,.245,.048]];
+ T('duodenum',dl,.0058);LF('pancreas',[[-.04,.215,.056],[-.1,.205,.062],[-.14,.22,.058]],.006,.004);
+ const co=[];for(let i=0;i<=40;i++){const t=i/40*PI*4;co.push([-.1+.05*sin(t*.75)-.0,.27+.035*sin(t*1.3),-.07+.14*(i/40)*(i%2?1:1)*0+.065*cos(t)]);}
+ T('usus_halus',co,.0048);
+ sides(s=>{T('caeca',[[-.21,.3,.03*s],[-.16,.315,.05*s],[-.1,.305,.065*s],[-.07,.3,.068*s]],.0055);add('caeca',AG.blob(.009,.008,.008,.03,1),[-.07,.3,.068*s]);});
+ T('rectum',[[-.14,.285,.0],[-.2,.31,0],[-.255,.33,0]],.006);
+ add('cloaca',AG.blob(.02,.018,.02,.04,3),[-.275,.33,0]);
+ /* sirkulasi dan saraf */
+ add('cor',AG.blob(.033,.036,.03,.03,3,18,12),[.115,.295,0],{rot:[0,0,.15]});
+ T('aorta',[[.125,.325,-.005],[.1,.385,-.01],[.0,.385,0],[-.15,.365,0],[-.26,.36,0]],.0045);
+ T('v_cava',[[-.2,.33,.014],[-.05,.3,.02],[.07,.285,.02],[.115,.28,.012]],.0055);
+ sides(s=>{T('v_jugularis',[[.31,.575,.016*s],[.33,.5,.018*s],[.24,.4,.02*s],[.15,.33,.014*s]],.0034);T('a_carotis',[[.15,.335,.008*s],[.24,.405,.006*s],[.32,.46,.008*s],[.34,.55,.008*s]],.0026);
+  T('plexus_brachialis',[[.04,.375,.02*s],[.08,.365,.07*s],[.1,.36,.1*s]],.0022);T('n_ischiadicus',[[-.12,.345,.03*s],[-.05,.31,.07*s],[.0,.2,.09*s],[.0,.1,.08*s]],.0026);});
+ T('medulla_spinalis',[[.31,.6,0],[.345,.53,0],[.3,.46,0],[.21,.43,.0],[.0,.415,0],[-.15,.4,0],[-.25,.4,0]].map(p=>[p[0],p[1]+.004,p[2]]),.0042);
+ /* urinaria */
+ [.04,-.04,-.12,-.19].slice(0,0);
+ sides(s=>{[[-.035,.04],[-.11,.045],[-.18,.035]].forEach(([x,r],i)=>add('ren',AG.blob(r,.013,.02,.05,i+s+2,14,10),[x,.352,.036*s]));
+  T('ureter',[[-.08,.34,.035*s],[-.18,.33,.03*s],[-.265,.325,.012*s]],.0025);add('glandula_adrenalis',AG.blob(.008,.006,.006,.03,1),[-.0,.342,.02*s]);});
+ /* reproduksi */
+ const fol=[[.0,.0,.0,.012],[.02,.008,-.01,.01],[-.014,.01,.005,.014],[.01,-.012,.014,.02],[-.02,-.01,-.012,.024],[.025,-.018,-.004,.017],[-.006,.0,.02,.009]];
+ fol.forEach(([dx,dy,dz,r],i)=>add('ovarium',AG.blob(r,r,r,.03,i+1,12,8),[.0+dx,.325+dy,-.04+dz],{sex:'f'}));
+ add('infundibulum',AG.blob(.016,.012,.014,.04,1),[-.045,.3,-.06],{sex:'f'});
+ const mg=[];for(let i=0;i<=24;i++){const u=i/24;mg.push([-.06-.09*u,.29+.012*sin(u*PI*5),-.055-.012*sin(u*PI*2)]);}
+ T('oviductus',mg,.011,{sex:'f'});
+ T('oviductus',[[-.15,.29,-.058],[-.17,.285,-.055],[-.185,.285,-.05]],.007,{sex:'f'});
+ add('uterus_av',AG.blob(.04,.028,.03,.04,3),[-.215,.295,-.042],{sex:'f'});
+ T('vagina',[[-.24,.3,-.036],[-.27,.322,-.012]],.006,{sex:'f'});
+ sides(s=>{add('testis',AG.blob(.032,.015,.015,.05,s+3,14,10),[-.005,.335,.026*s],{sex:'m'});T('epididymis',[[-.03,.325,.026*s],[-.07,.325,.026*s]],.003,{sex:'m'});T('ductus_deferens',[[-.04,.325,.025*s],[-.15,.32,.022*s],[-.22,.325,.016*s],[-.268,.325,.01*s]],.0026,{sex:'m'});});
+ return {sz:.5};
+};
+Object.assign(window.AF_NOTES,{
+ ventriculus:{ayam:'Dinding otot tebal berlapis koilin; kerikil (grit) membantu penggilingan. Benda tajam yang tertelan dapat melukai lapisan ini.'},
+ ingluvies:{ayam:'Terletak di kanan pangkal leher; teraba penuh setelah makan. Tembolok kosong 12–24 jam setelah makan menandakan masalah (sour crop, impaksi).'},
+ caeca:{ayam:'Sepasang sekum panjang ±15 cm; tempat khas koksidiosis akibat Eimeria tenella (tinja berdarah).'},
+ ovarium:{ayam:'Hanya ovarium kiri yang berfungsi; berisi folikel kuning telur dalam berbagai ukuran (hirarki folikel), satu ovulasi sekitar tiap 25 jam.'},
+ uterus_av:{ayam:'Telur berada di sini ±20 jam untuk pembentukan kerabang; kerabang tipis atau rapuh sering terkait kalsium dan penyakit seperti IB.'},
+ oviductus:{ayam:'Infundibulum ±15 menit, magnum (putih telur) ±3 jam, isthmus (membran kerabang) ±1,5 jam, uterus ±20 jam.'},
+ testis:{ayam:'Testis berada di dalam rongga tubuh dekat kutub depan ginjal dan tidak turun ke skrotum; ukurannya membesar saat musim kawin. Ayam jantan tidak memiliki penis sejati.'},
+ sternum:{ayam:'Carina (lunas) besar tempat melekat otot dada. Bentuk lunas yang bengkok dapat terjadi pada kekurangan kalsium atau tempat bertengger sempit.'}
+});
+
+/* ====== kura-kura ====== */
+AB.turtle=function(C,k,sp){
+ const {E,B,T,LF,BL,add,V3,sides,AG}=C,PI=Math.PI,cos=Math.cos,sin=Math.sin;
+ const ln=(id,a,b,r,o)=>B(id,C.dist(a,b),r,a,b,Object.assign({epi:1.5,mid:.8},o||{}));
+ const sh=(x,z)=>.06+.11*Math.sqrt(Math.max(0,1-(x/.2)*(x/.2)-(z/.15)*(z/.15)));
+ const sk=(g,p)=>{const m=new THREE.Mesh(g,null);m.position.set(...p);C.skin(m);return m;};
+ /* karapas dengan sisik */
+ const cg=new THREE.SphereGeometry(1,48,24,0,PI*2,0,PI/2);{const p=cg.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=.5+p.getX(i)/2;uv[i*2+1]=.5+p.getZ(i)/2;}cg.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
+ const car=add('carapax',cg,[0,.06,0]);car.scale.set(.2,.11,.15);
+ const tx=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#6f7e48';g.fillRect(0,0,512,512);const R=rngS(4);
+  const poly=(cx,cy,w,h,col)=>{g.fillStyle=col;g.strokeStyle='#26301a';g.lineWidth=5;g.beginPath();g.moveTo(cx-w/2,cy-h*.3);g.lineTo(cx-w*.3,cy-h/2);g.lineTo(cx+w*.3,cy-h/2);g.lineTo(cx+w/2,cy-h*.3);g.lineTo(cx+w/2,cy+h*.3);g.lineTo(cx+w*.3,cy+h/2);g.lineTo(cx-w*.3,cy+h/2);g.lineTo(cx-w/2,cy+h*.3);g.closePath();g.fill();g.stroke();for(let r=1;r<5;r++){g.strokeStyle='rgba(30,40,20,.35)';g.lineWidth=2;g.strokeRect(cx-w/2*(1-r*.18),cy-h/2*(1-r*.18),w*(1-r*.18),h*(1-r*.18));}};
+  for(let i=0;i<5;i++)poly(256+(i-2)*100,256,92,86,'hsl('+(70+R()*20)+',30%,'+(34+R()*8)+'%)');
+  [-1,1].forEach(s=>{for(let i=0;i<4;i++)poly(256+(i-1.5)*100,256+s*100,92,108,'hsl('+(60+R()*20)+',28%,'+(30+R()*8)+'%)');});
+  for(let i=0;i<22;i++){const a=i/22*PI*2,x=256+Math.cos(a)*236,y=256+Math.sin(a)*236;g.fillStyle='#55633a';g.strokeStyle='#26301a';g.lineWidth=4;g.beginPath();g.arc(x,y,24,0,PI*2);g.fill();g.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+ const cm=C.mat('carapax');cm.map=tx;cm.color.setHex(0xffffff);cm.roughness=.7;
+ const pl=add('plastron',new THREE.SphereGeometry(1,36,12,0,PI*2,PI/2,PI/2),[0,.058,0]);pl.scale.set(.19,.015,.125);C.mat('plastron').color.setHex(0xd9c996);
+ /* kulit */
+ C.skin(new THREE.Mesh(AG.loft([[.12,.07,0],[.2,.1,0],[.29,.09,0]],t=>.026-.006*t,t=>.026-.006*t,12),null));
+ sk(AG.blob(.04,.03,.028,.03,1,16,12),[.31,.09,0]);
+ C.skin(new THREE.Mesh(AG.loft([[-.17,.065,0],[-.25,.055,0],[-.3,.045,0]],t=>.03*(1-t*.8),t=>.025*(1-t*.8),10),null));
+ sides(s=>{C.skin(new THREE.Mesh(AG.loft([[.12,.06,.1*s],[.17,.04,.17*s],[.2,.02,.21*s]],t=>.026-.01*t,t=>.016-.004*t,10),null));C.skin(new THREE.Mesh(AG.loft([[-.1,.05,.08*s],[-.12,.03,.16*s],[-.1,.012,.2*s]],t=>.03-.01*t,t=>.02-.004*t,10),null));});
+ /* tulang belakang di langit-langit karapas */
+ for(let i=0;i<8;i++){const x=-.14+i*.035;add('vert_t',AG.blob(.014,.01,.013,.05,i+1,10,8),[x,sh(x,0)-.014,0]);
+  sides(s=>T('costae',[[x,sh(x,0)-.016,.01*s],[x,sh(x,.05)-.014,.05*s],[x,sh(x,.1)-.013,.1*s],[x,sh(x,.14)-.012,.14*s]],.006));}
+ sides(s=>{});
+ const nk=[[.15,.1,0],[.19,.125,0],[.235,.115,0],[.27,.095,0]];const ncv=new THREE.CatmullRomCurve3(nk.map(p=>V3(...p)));
+ for(let i=0;i<8;i++){const a=ncv.getPointAt(i/8*.95).toArray(),b=ncv.getPointAt((i+.8)/8*.95).toArray();ln(i===0?'atlas':i===1?'axis':'vert_c',a,b,.0095);}
+ add('cranium',AG.blob(.035,.024,.024,.03,3,16,10),[.31,.09,0]);const bkk=add('cranium',AG.blob(.014,.009,.015,.03,2,10,8),[.345,.083,0]);
+ add('mandibula',AG.blob(.028,.006,.017,.03,3,12,8),[.32,.07,0]);
+ add('brain',AG.blob(.015,.012,.013,.04,2,12,8),[.298,.097,0]);
+ for(let i=0;i<5;i++)ln('vert_ca',[-.19-i*.016,.065-i*.002,0],[-.19-(i+.8)*.016,.065-(i+.8)*.002,0],.007-i*.0007,{});
+ /* anggota gerak */
+ sides(s=>{
+  ln('scapula',[.11,.13,.08*s],[.12,.065,.1*s],.007);add('os_coxae',AG.blob(.04,.02,.012,.03,1),[-.115,.075,.055*s],{rot:[0,0,.4]});
+  const S=[.12,.06,.1*s],El=[.17,.05,.16*s],W=[.2,.03,.19*s];ln('humerus',S,El,.008);ln('radius',El,W,.005);ln('ulna',[El[0],El[1]+.005,El[2]],[W[0],W[1]+.005,W[2]],.0055);
+  add('carpus',AG.blob(.008,.006,.008,.03,1),W);for(let j=0;j<4;j++){const e=[.245,.012,.205*s+(j-1.5)*.012*s];ln('phalanges_d',W,e,.0035);const c=add('ungula',new THREE.ConeGeometry(.0035,.012,6),[e[0]+.005,e[1],e[2]]);c.rotation.z=-PI/2;}
+  const Hp=[-.1,.05,.08*s],Kn=[-.12,.035,.15*s],Hk=[-.1,.018,.18*s];ln('femur',Hp,Kn,.0085);ln('tibia',Kn,Hk,.0065);ln('fibula',[Kn[0]-.004,Kn[1],Kn[2]],[Hk[0]-.004,Hk[1],Hk[2]],.003,{epi:1,mid:1});
+  add('tarsus',AG.blob(.009,.007,.009,.03,1),Hk);for(let j=0;j<4;j++){const e=[-.065,.008,.2*s+(j-1.5)*.011*s];ln('phalanges_b',Hk,e,.0032);const c=add('ungula',new THREE.ConeGeometry(.0035,.012,6),[e[0]+.005,e[1],e[2]]);c.rotation.z=-PI/2;}
+ });
+ /* napas */
+ T('trachea',[[.3,.083,0],[.24,.105,.004],[.19,.098,.004],[.145,.09,0]],.0042);
+ add('larynx',AG.blob(.01,.008,.008,.03,1),[.305,.08,0]);
+ sides(s=>{add(s>0?'pulmo_d':'pulmo_s',AG.blob(.1,.03,.055,.05,s+3,20,12),[.0,.13,.07*s]);T('esophagus',[[.31,.075,.0],[.24,.092,.006],[.16,.08,.012],[.1,.07,.0]].map(p=>[p[0],p[1],s>0?p[2]:0]),.0058)&&0;});
+ T('esophagus',[[.31,.078,.006],[.24,.092,.008],[.16,.08,.01],[.12,.065,.0]],.006);
+ /* sirkulasi */
+ add('cor',AG.blob(.028,.022,.03,.03,3,16,10),[.09,.062,0]);
+ T('aorta',[[.09,.075,-.01],[.06,.1,-.02],[.0,.108,-.015],[-.1,.1,-.01],[-.17,.085,0]],.0045);
+ T('v_cava',[[-.12,.055,.02],[-.02,.05,.025],[.07,.052,.015]],.005);
+ sides(s=>{T('v_jugularis',[[.28,.085,.014*s],[.2,.104,.016*s],[.12,.07,.012*s]],.003);T('a_carotis',[[.12,.075,.008*s],[.2,.108,.01*s],[.28,.094,.01*s]],.0025);
+  T('plexus_brachialis',[[.05,.1,.04*s],[.1,.08,.08*s],[.13,.065,.1*s]],.0022);T('n_ischiadicus',[[-.12,.09,.04*s],[-.11,.06,.09*s],[-.11,.03,.15*s]],.0024);});
+ T('medulla_spinalis',[[.3,.1,0],[.235,.123,0],[.15,.11,0],[.0,.12,0],[-.14,.1,0]].map(p=>[p[0],p[1]-.005,p[2]]),.0042);
+ /* pencernaan */
+ sides(s=>add('hepar',AG.blob(.05,.022,.052,.05,s+5,18,12),[.03,.045,.05*s]));
+ add('vesica_fellea',AG.blob(.01,.008,.01,.04,2),[.035,.036,.06]);
+ add('gaster',AG.blob(.045,.022,.028,.05,3,16,10),[-.01,.052,-.035],{rot:[0,.3,0]});
+ add('lien',AG.blob(.009,.007,.009,.04,2),[-.04,.05,.01]);LF('pancreas',[[-.035,.045,.02],[-.06,.045,.03],[-.08,.043,.025]],.006,.004);
+ const co=[];for(let i=0;i<=36;i++){const t=i/36*PI*4;co.push([-.08+.035*sin(t*.8),.05+.01*sin(t*1.4),.04*cos(t)]);}T('usus_halus',co,.0046);
+ T('colon',[[-.11,.05,.0],[-.15,.055,.02],[-.18,.052,0]],.0075);add('cloaca',AG.blob(.014,.012,.014,.03,3),[-.195,.05,0]);
+ add('vesica_urinaria',AG.blob(.028,.016,.04,.04,3,16,10),[-.14,.038,0]);
+ sides(s=>{add('ren',AG.blob(.035,.011,.022,.05,s+2,14,10),[-.105,.078,.058*s]);T('ureter',[[-.115,.07,.05*s],[-.17,.055,.02*s],[-.19,.05,.008*s]],.002);add('glandula_adrenalis',AG.blob(.007,.005,.006,.03,1),[-.07,.08,.05*s]);});
+ /* reproduksi */
+ sides(s=>{
+  [[0,0,.0,.012],[.02,.006,-.012,.009],[-.016,.004,.012,.012],[.008,-.006,.02,.008],[-.01,.0,-.02,.007]].forEach(([dx,dy,dz,r],i)=>add('ovarium',AG.blob(r,r,r,.03,i+1,12,8),[-.045+dx,.07+dy,(.05+dz*.5)*s],{sex:'f'}));
+  const ov=[];for(let i=0;i<=20;i++){const u=i/20;ov.push([-.05-.14*u,.065-.01*u+.006*sin(u*PI*6),(.065-.05*u)*s]);}T('oviductus',ov,.008,{sex:'f'});
+  add('uterus_av',AG.blob(.014,.01,.012,.03,4),[-.16,.056,.03*s],{sex:'f'});
+  add('testis',AG.blob(.028,.013,.013,.05,s+3,14,10),[-.05,.075,.045*s],{sex:'m'});T('epididymis',[[-.07,.07,.045*s],[-.1,.065,.04*s]],.003,{sex:'m'});T('ductus_deferens',[[-.1,.065,.04*s],[-.15,.055,.02*s],[-.19,.05,.006*s]],.0022,{sex:'m'});});
+ add('penis',AG.loft([[-.2,.036,0],[-.15,.034,0],[-.1,.034,0]],.01,.01,10),null,{sex:'m'});
+ T('vagina',[[-.17,.052,.012],[-.195,.05,.004]],.005,{sex:'f'});
+ return {sz:.35};
+};
+function rngS(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};}
+Object.assign(window.AF_NOTES,{
+ carapax:{kura:'Iga dan tulang belakang menyatu dengan karapas, sehingga kura-kura tidak dapat keluar dari cangkangnya. Pertumbuhan piramida (pyramiding) sering terkait pakan dan kelembapan.'},
+ plastron:{kura:'Pada jantan sering sedikit cekung agar pas saat kawin. Luka cangkang dirawat seperti patah tulang, bukan sekadar kuku.'},
+ pulmo_d:{kura:'Paru memanjang di bawah karapas dan menempel pada atapnya; tidak ada diafragma, napas dibantu gerak anggota gerak dan otot perut. Pneumonia membuat kura-kura miring saat berenang.'},
+ cor:{kura:'Jantung tiga ruang (dua atrium, satu ventrikel) dengan sekat tak sempurna sehingga memungkinkan pirau darah saat menyelam.'},
+ vesica_urinaria:{kura:'Kandung kemih besar bersayap dua; berfungsi menyimpan air dan dapat dikosongkan saat terkejut (kebiasaan khas). Batu kandung kemih cukup sering.'},
+ ovarium:{kura:'Betina bertelur beberapa butir sekali bersarang; telur berkerabang keras terbentuk di oviduk. Kesulitan bertelur (egg binding) memerlukan penanganan dokter hewan.'},
+ penis:{kura:'Kura jantan memiliki satu penis besar yang tersimpan di kloaka dan keluar saat kawin; pada ular dan kadal ada dua hemipenis.'},
+ cloaca:{kura:'Muara bersama usus, kemih, dan kelamin. Prolaps kloaka dapat melibatkan kandung kemih atau penis.'}
+});
+
+/* ====== ular ====== */
+AB.snake=function(C,k,sp){
+ const {E,B,T,LF,BL,add,V3,sides,AG}=C,PI=Math.PI,cos=Math.cos,sin=Math.sin;
+ const ln=(id,a,b,r,o)=>B(id,C.dist(a,b),r,a,b,Object.assign({epi:1.4,mid:.85},o||{}));
+ const LEN=.8,PTS=[];for(let i=0;i<=60;i++){const u=i/60;PTS.push([LEN*(.5-u),.03,.13*sin(u*9)*Math.min(1,u*6)]);}
+ const cv=new THREE.CatmullRomCurve3(PTS.map(p=>V3(...p)));
+ const up=V3(0,1,0);
+ const fr=u=>{const P=cv.getPointAt(u),Tg=cv.getTangentAt(u),sd=V3().crossVectors(Tg,up).normalize();return {P,Tg,sd};};
+ const pt=(u,so=0,uo=0)=>{const f=fr(u);return [f.P.x+f.sd.x*so,f.P.y+uo,f.P.z+f.sd.z*so];};
+ const rp=u=>(u<.06?.016+.02*u/.06:u<.7?.036:.036*(1-(u-.7)/.3*.92))+.002;
+ /* kulit */
+ C.skin(new THREE.Mesh(AG.loft(PTS,t=>rp(t),t=>rp(t)*.85,20,120),null));
+ /* tengkorak */
+ const hd=pt(.0);add('cranium',AG.blob(.028,.011,.012,.03,3,16,10),pt(.018,0,.002));
+ add('cranium',AG.blob(.016,.007,.008,.03,1,12,8),pt(-.0,0,0));
+ sides(s=>{add('mandibula',AG.blob(.03,.003,.003,.03,2,10,6),pt(.024,.008*s,-.007));add('dentes',new THREE.ConeGeometry(.0018,.007,5),pt(.01,.006*s,-.004));add('dentes',new THREE.ConeGeometry(.0018,.007,5),pt(.02,.006*s,-.004));add('dentes',new THREE.ConeGeometry(.0018,.007,5),pt(.03,.007*s,-.004));
+  add('ungula',new THREE.ConeGeometry(.0016,.006,5),pt(.0,.006*s,-.004)); });
+ add('brain',AG.blob(.01,.007,.007,.04,2,12,8),pt(.027,0,.003));
+ /* tulang belakang dan iga */
+ const NV=104,u0=.05,u1=.99;
+ for(let i=0;i<NV;i++){const u=u0+(u1-u0)*i/NV,u2=u0+(u1-u0)*(i+.8)/NV;const id=i===0?'atlas':i===1?'axis':(i<NV*.77?'vert_t':'vert_ca');
+  ln(id,pt(u,0,rp(u)*.1),pt(u2,0,rp(u)*.1),Math.max(.0016,.004*rp(u)/.026));
+  if(i>1&&i<NV*.77){const f=fr(u);sides(s=>{if(i%2)return;const r=rp(u);T('costae',[pt(u,.003*s,rp(u)*.1),pt(u,r*.7*s,r*.1),pt(u+.002,r*.95*s,-r*.25),pt(u+.004,r*.5*s,-r*.7)],.0013);});}}
+ /* organ pada posisi sepanjang tubuh */
+ const tube=(id,a,b,r,so,uo,o)=>{const q=[];for(let i=0;i<=14;i++){const u=a+(b-a)*i/14;q.push(pt(u,so,uo));}return T(id,q,r,o);};
+ tube('trachea',.03,.27,.0032,.007,-.005);tube('esophagus',.03,.34,.0055,-.002,.001);
+ tube('a_carotis',.04,.26,.002,-.012,.0);tube('v_jugularis',.04,.26,.0024,.014,-.002);
+ add('larynx',AG.blob(.006,.004,.004,.03,1),pt(.045,.007,-.005));
+ add('cor',AG.blob(.018,.008,.008,.03,2,14,10),pt(.285,0,-.004));
+ tube('aorta',.29,.97,.0034,-.003,.012);tube('v_cava',.3,.55,.004,.006,-.01);
+ tube('pulmo_d',.29,.5,.0085,.002,.004);tube('sacci_aeri',.5,.62,.007,.002,.0);
+ add('pulmo_s',AG.blob(.01,.004,.004,.03,1),pt(.3,-.006,.002));
+ tube('hepar',.3,.43,.0105,.007,-.004);tube('gaster',.38,.45,.0098,-.004,-.002);
+ add('vesica_fellea',AG.blob(.007,.006,.006,.03,1),pt(.5,.004,-.006));
+ add('pancreas',AG.blob(.012,.005,.006,.03,2,12,8),pt(.52,0,-.008));add('lien',AG.blob(.005,.005,.005,.03,1),pt(.534,.0,-.006));
+ const it=[];for(let i=0;i<=40;i++){const u=.45+.36*i/40;it.push(pt(u,.004*sin(i*.9),-.003+.003*cos(i*.7)));}T('usus_halus',it,.0042);
+ tube('colon',.77,.82,.0058,0,-.005);tube('rectum',.8,.83,.005,0,-.006);
+ add('cloaca',AG.blob(.012,.008,.01,.03,1),pt(.835,0,-.004));
+ sides(s=>0);
+ add('ren',AG.blob(.035,.007,.007,.04,1,14,8),pt(.62,.008,.003));add('ren',AG.blob(.035,.007,.007,.04,2,14,8),pt(.68,-.008,.003));
+ add('glandula_adrenalis',AG.blob(.004,.003,.003,.03,1),pt(.585,.004,.008));
+ add('ureter',AG.blob(.001,.001,.001,0,1),pt(.7,.0,.0)).visible=false;
+ tube('ureter',.64,.83,.0016,.004,-.002);
+ T('medulla_spinalis',[...Array(30)].map((_,i)=>pt(.04+.94*i/29,0,rp(.04+.94*i/29)*.28)),.0016);
+ tube('plexus_brachialis',.1,.14,.001,.006,.005);
+ /* reproduksi */
+ add('testis',AG.blob(.03,.005,.006,.04,1,14,8),pt(.565,.006,0),{sex:'m'});add('testis',AG.blob(.03,.005,.006,.04,2,14,8),pt(.63,-.006,0),{sex:'m'});
+ tube('ductus_deferens',.6,.83,.0018,-.004,-.004,{sex:'m'});tube('epididymis',.585,.6,.0022,.004,-.004,{sex:'m'});
+ tube('penis',.84,.93,.0045,.005,-.006,{sex:'m'});tube('penis',.84,.91,.0045,-.005,-.006,{sex:'m'});
+ [[.5,.006],[.54,-.006]].forEach(([u,so],i)=>{for(let j=0;j<5;j++)add('ovarium',AG.blob(.005,.004,.004,.03,j+i,8,6),pt(u+j*.008,so,0),{sex:'f'});});
+ tube('oviductus',.46,.83,.0045,.004,-.003,{sex:'f'});add('uterus_av',AG.blob(.016,.008,.008,.03,2),pt(.78,.004,-.002),{sex:'f'});tube('vagina',.8,.83,.0035,0,-.004,{sex:'f'});
+ return {sz:.9};
+};
+Object.assign(window.AF_NOTES,{
+ pulmo_d:{ular:'Hanya paru kanan yang besar dan berfungsi; paru kiri mengecil atau tidak ada. Bagian belakang berupa kantung udara tanpa alveoli. Pneumonia ular sering berupa lendir di glotis.'},
+ cor:{ular:'Jantung tiga ruang yang dapat bergeser sedikit di dalam tubuh; terletak sekitar seperempat panjang dari kepala, sehingga penting untuk lokasi pengambilan darah (vena ekor/jantung).'},
+ hepar:{ular:'Hati memanjang mengikuti bentuk tubuh; kantung empedu terpisah jauh di belakang hati dekat pankreas dan limpa.'},
+ gaster:{ular:'Lambung berotot dan elastis mencerna seluruh mangsa dengan asam kuat; setelah makan besar, ular tidak boleh ditangani dulu agar tidak memuntahkan mangsa.'},
+ ren:{ular:'Ginjal memanjang dan bertingkat: kanan lebih ke depan daripada kiri. Ginjal ular mengeluarkan asam urat sehingga dehidrasi dapat menyebabkan gout.'},
+ testis:{ular:'Testis bertingkat; testis kanan lebih ke depan. Dua hemipenis tersimpan terbalik di pangkal ekor dan dikeluarkan saat kawin.'},
+ ovarium:{ular:'Ovarium memanjang berfolikel; pada ular ovipar, telur terbentuk di oviduk. Ular vivipar dan ovovivipar menahan telur sampai menetas di dalam tubuh.'},
+ penis:{ular:'Hemipenis berpasangan berduri, berada di pangkal ekor. Pemeriksaan jenis kelamin dilakukan dengan probing atau pop sexing oleh tenaga berpengalaman.'},
+ dentes:{ular:'Gigi bengkok ke belakang untuk mencengkeram mangsa; pada ular berbisa ada taring beralur atau berongga. Gigi diganti terus sepanjang hidup.'},
+ costae:{ular:'Sampai ratusan pasang iga yang tidak bersendi dengan sternum; bergerak bebas sehingga tubuh dapat melebar untuk menelan mangsa dan bergerak merayap.'}
+});
+
+/*ANI-END*/
 const HRAW=`tengkorak|tulang|Rangka|Tengkorak (kranium)|Skull (cranium)|Cranium|Melindungi otak; tersusun dari tulang frontal, parietal, temporal, oksipital, sfenoid, dan etmoid.|Protects the brain; made of the frontal, parietal, temporal, occipital, sphenoid and ethmoid bones.|Nglindhungi otak; kasusun saka balung frontal, parietal, temporal, oksipital, sfenoid, lan etmoid.
 maksila|tulang|Rangka|Rahang atas dan tulang wajah|Maxilla and facial bones|Maxilla, os zygomaticum, os nasale|Membentuk rahang atas, pipi, hidung, dan dasar rongga mata (orbita).|Form the upper jaw, cheek, nose and the floor of the eye socket (orbit).|Mbentuk rahang ndhuwur, pipi, irung, lan dhasar kothak mripat (orbita).
 mandibula|tulang|Rangka|Rahang bawah|Mandible|Mandibula|Satu-satunya tulang wajah yang dapat digerakkan; bersendi dengan tulang temporal (TMJ).|The only movable facial bone; articulates with the temporal bone (TMJ).|Siji-sijiné balung rai sing bisa obah; nyambung karo balung temporal (TMJ).

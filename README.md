@@ -6,7 +6,7 @@ Interactive atlas for veterinary and health-science study. Atlas interaktif kang
 **Situs / Site:** https://101daily.github.io/101daily/
 
 ## Modul
-Anatomi & Otot 3D · Mata 3D · Mikroskop Parasit (mikroskop virtual) · Histopatologi · Embriologi · Reproduksi · Ulas Darah · Mata Sakit · Farmakologi · Imunologi · Kuis
+Anatomi 3D semua spesies (rangka, organ, reproduksi jantan/betina, pembuluh, saraf; plus tampilan otot & injeksi) · Mata 3D & Penyakit Mata · Mikroskop Parasit · Histopatologi · Embriologi · Reproduksi · Ulas Darah · Farmakologi · Imunologi · Consultation · Kuis
 
 ## Bahasa
 Indonesia, English, Basa Jawa (pilih di menu bahasa; atau `?lang=id|en|jv`).
