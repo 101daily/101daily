@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>101Daily — All Species Doctor</title>
+<script>try{var _t=localStorage.getItem('th')||'light';document.documentElement.setAttribute('data-th',_t);}catch(e){document.documentElement.setAttribute('data-th','light');}</script>
 <style>
 :root{--bg:#0f1720;--card:#16212d;--card2:#1c2a38;--line:#2a3b4d;--tx:#e8eef5;--mut:#9fb0c3;--ac:#4cc9a6;--ac2:#f2b84b}
 *{box-sizing:border-box}
@@ -108,11 +109,57 @@ nav button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;hei
 .hpg .nd{cursor:pointer}.hpg .nd rect{fill:#e8f2ff;stroke:#2468d8;stroke-width:2;transition:.15s}.hpg .nd:hover rect,.hpg .nd.on rect{fill:#2468d8}.hpg .nd:hover text,.hpg .nd.on text{fill:#fff}
 .hpg .nd text{fill:#0b2a5b;font:700 14px sans-serif;text-anchor:middle;pointer-events:none}
 .gbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.gbar>span{width:92px}.gbar i{display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,#5fa6f2,#2468d8);transition:width .6s}.gbar b{font-size:12px}
+</style><style id="theme-css">
+html[data-th=light]{--bg:#e6f2ff;--card:#ffffff;--card2:#eaf3ff;--line:#c2d8f2;--tx:#12304f;--mut:#56718f;--ac:#2468d8;--ac2:#b4631b;--paper:#fffefb;--rule:#dcebfb;--rail:#8fb8ea}
+html[data-th=dark]{--paper:#111c28;--rule:#182636;--rail:#3a5470}
+html{cursor:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cellipse cx='14' cy='21' rx='10' ry='7.5' fill='%23ffd84a' stroke='%23e0a800' stroke-width='1.2'/%3E%3Ccircle cx='20' cy='11' r='6.5' fill='%23ffd84a' stroke='%23e0a800' stroke-width='1.2'/%3E%3Cpath d='M25 11l6 2.2-6 2.2z' fill='%23ff8a1f'/%3E%3Ccircle cx='21.8' cy='9.5' r='1.3' fill='%2312304f'/%3E%3Cpath d='M5 20q5 5 12 1' fill='none' stroke='%23e0a800' stroke-width='1.2'/%3E%3C/svg%3E") 30 13,auto}
+button,select,a,summary,.chip,.opt,input[type=checkbox],input[type=range],label,nav button{cursor:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cellipse cx='14' cy='21' rx='10' ry='7.5' fill='%23ffd84a' stroke='%23e0a800' stroke-width='1.2'/%3E%3Ccircle cx='20' cy='11' r='6.5' fill='%23ffd84a' stroke='%23e0a800' stroke-width='1.2'/%3E%3Cpath d='M25 11l6 2.2-6 2.2z' fill='%23ff8a1f'/%3E%3Ccircle cx='21.8' cy='9.5' r='1.3' fill='%2312304f'/%3E%3Cpath d='M5 20q5 5 12 1' fill='none' stroke='%23e0a800' stroke-width='1.2'/%3E%3C/svg%3E") 30 13,pointer}
+html[data-th=light] body{background:linear-gradient(180deg,#a9d3ff 0,#d3e9ff 220px,#eef6ff 520px,#fff 100%) fixed;color:var(--tx)}
+html[data-th=light] header{background:linear-gradient(180deg,#7fb8f5,#b9dbff 70%,#cfe6ff);border-bottom:2px solid #6fa6e6}
+html[data-th=light] h1,html[data-th=light] h1 small{color:#0b2a5b}
+html[data-th=light] .stage{background:radial-gradient(circle at 50% 35%,#dcecff,#a7c8ee);border-color:var(--line)}
+html[data-th=light] canvas.flat{background:#f3f8ff}
+html[data-th=light] .tag.ok{background:#d6f5e6;color:#0f6b43}html[data-th=light] .tag.warn{background:#fff0cc;color:#8a5a00}html[data-th=light] .tag.no{background:#ffdcdc;color:#a02222}
+html[data-th=light] .qo.ok{background:#d9f6e8!important}html[data-th=light] .qo.bad{background:#ffe0e0!important}
+html[data-th=light] tr.sel td{background:#d8e9ff}html[data-th=light] .hot{background:#eaf3ff}
+html[data-th=light] #foot h4,html[data-th=light] #foot summary{color:#12304f}html[data-th=light] #tip{background:#12304fe6}
+html[data-th=light] button.b.on,html[data-th=light] .chip.on{color:#fff}
+html[data-th=light] #lang,html[data-th=light] select{background:#fff;color:var(--tx)}
+/* binder */
+nav{align-items:flex-end;gap:3px;padding:10px 6px 0;margin:0 -4px}
+nav button{--h:210;border:1px solid rgba(0,0,0,.18);border-bottom:0;border-radius:12px 12px 0 0;background:hsl(var(--h) 70% 80%);color:#13324f;padding:8px 14px 7px;margin-top:6px;transition:.15s;position:relative;font-weight:600}
+nav button:nth-child(6n+1){--h:205}nav button:nth-child(6n+2){--h:160}nav button:nth-child(6n+3){--h:45}nav button:nth-child(6n+4){--h:340}nav button:nth-child(6n+5){--h:265}nav button:nth-child(6n){--h:20}
+nav button:hover{margin-top:2px}
+nav button.on{margin-top:-2px;padding:12px 16px 10px;background:var(--paper);color:var(--tx);border-color:rgba(0,0,0,.28);border-bottom:0;box-shadow:0 -4px 8px rgba(0,40,100,.18);z-index:2;font-weight:800;border-color:var(--rail)}
+html[data-th=dark] nav button{background:hsl(var(--h) 25% 24%);color:#cfe0f3;border-color:#000}html[data-th=dark] nav button.on{background:var(--paper);color:#fff}
+header{padding-bottom:0}
+main{position:relative;max-width:1280px;margin:0 auto;padding:18px 18px 22px 54px;background:var(--paper);background-image:repeating-linear-gradient(transparent 0,transparent 27px,var(--rule) 27px,var(--rule) 28px);border:1px solid var(--rail);border-top:0;border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(10,50,110,.18);min-height:60vh}
+main::before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:22px;background:radial-gradient(circle at 11px 11px,#fff 0 4px,#9aa7b6 4px 7px,transparent 7.5px) 0 0/22px 44px repeat-y;opacity:.95;pointer-events:none}
+main::after{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:rgba(220,70,90,.35);pointer-events:none}
+@media(max-width:700px){main{padding:14px 12px 18px 38px}main::before{left:6px}main::after{left:32px}}
+.panel,.gosip,.card{box-shadow:0 2px 8px rgba(20,70,140,.08)}
+#thm,#duckb{position:absolute;top:14px;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:15px}
+#thm{right:290px}#duckb{right:338px}
+#duck{position:fixed;left:0;top:0;width:38px;height:38px;pointer-events:none;z-index:99999;will-change:transform;display:none}
+#duck svg{width:38px;height:38px;overflow:visible}
+#duck .bd{transform-origin:20px 30px;animation:wad .42s ease-in-out infinite alternate}
+#duck.idle .bd{animation:bob 1.6s ease-in-out infinite alternate}
+#duck .lg{transform-origin:50% 0;animation:step .42s ease-in-out infinite alternate}#duck .l2{animation-direction:alternate-reverse}
+#duck.idle .lg{animation:none}
+@keyframes wad{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}@keyframes step{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
+@media(prefers-reduced-motion:reduce){#duck{display:none!important}}
+</style><style>.binder{display:flex;gap:0;align-items:stretch}.binder .bt{display:flex;flex-direction:column;gap:3px;flex:0 0 190px;z-index:1}
+.binder .bt button{text-align:left;font:inherit;font-weight:600;font-size:13px;padding:10px 12px;border:1px solid rgba(0,0,0,.18);border-right:0;border-radius:10px 0 0 10px;background:hsl(205 70% 82%);color:#13324f;margin-right:-1px;transition:.15s;transform:translateX(8px)}
+.binder .bt button:nth-child(5n+2){background:hsl(160 60% 80%)}.binder .bt button:nth-child(5n+3){background:hsl(45 85% 80%)}.binder .bt button:nth-child(5n+4){background:hsl(340 70% 85%)}.binder .bt button:nth-child(5n+5){background:hsl(265 60% 85%)}
+.binder .bt button.on{transform:translateX(-4px);background:var(--card);color:var(--tx);border-color:var(--rail);font-weight:800;box-shadow:-3px 2px 6px rgba(0,40,100,.15)}
+.binder .bp{flex:1;min-width:0;background:var(--card);border:1px solid var(--rail);border-radius:0 12px 12px 12px;padding:16px 18px;box-shadow:0 3px 10px rgba(20,70,140,.1)}.binder .bp h2{margin:0 0 8px}.binder .bp p,.binder .bp li{line-height:1.65}
+.binder .bp .tbl th{background:var(--card2)}.binder .bp .tbl td,.binder .bp .tbl th{padding:6px 8px;vertical-align:top}
+@media(max-width:760px){.binder{flex-direction:column}.binder .bt{flex-direction:row;flex-wrap:wrap;flex:none}.binder .bt button{border-radius:10px 10px 0 0;border:1px solid rgba(0,0,0,.18);border-bottom:0;transform:none;margin:0}.binder .bt button.on{transform:translateY(-2px)}.binder .bp{border-radius:0 12px 12px 12px}}
 </style></head>
 <body>
 <header>
 <h1 class="brand"><span class="wm">101Daily</span><small>All Species Doctor</small></h1>
-<button id="prbtn" title="Private Room" aria-label="Private Room">🔒 Private Room</button><select id="lang" aria-label="Bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="jv">Basa Jawa</option></select>
+<button id="prbtn" title="Private Room" aria-label="Private Room">🔒 Private Room</button><button id="duckb" title="Bebek">🦆</button><button id="thm" title="Tema">🌙</button><select id="lang" aria-label="Bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="jv">Basa Jawa</option></select>
 <nav>
 <button class="on" data-tab="anatomi">Anatomi 3D (Semua Spesies)</button>
 <button data-tab="mata">Mata 3D &amp; Penyakit Mata</button>
@@ -215,8 +262,9 @@ nav button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;hei
 
 <section class="tab" id="tab-repro">
 <div class="rhero"><div class="rh-t"><h2>Reproduksi</h2><p>Dari hormon sampai embrio: pelajari saluran reproduksi berbagai spesies, mainkan game sperma dan sperm washing, lalu ikuti perkembangan embrio.</p></div>
-<div class="rh-c"><button data-rm="sal"><b>Saluran reproduksi</b><span>Diagram betina &amp; jantan, 8 spesies</span></button><button data-rm="hor"><b>Hormon &amp; masa bunting</b><span>Poros hipotalamus–gonad, bagan lama gestasi</span></button><button data-rm="spm"><b>Game sperma</b><span>Temukan yang normal, hitung morfologi, bab teori</span></button><button data-rm="wash"><b>Sperm washing</b><span>Simulasi lab: gradien, sentrifus, mikroskop</span></button><button data-rm="emb"><b>Embriologi</b><span>Tahap embrio, meiosis, blastosis</span></button></div></div>
-<div id="rp-sal"><div class="layout"><div>
+<div class="rh-c"><button data-rm="kul"><b>Materi kuliah</b><span>8 bab: anatomi, siklus, plasenta, partus, kuis</span></button><button data-rm="sal"><b>Saluran reproduksi</b><span>Diagram betina &amp; jantan, 8 spesies</span></button><button data-rm="hor"><b>Hormon &amp; masa bunting</b><span>Poros hipotalamus–gonad, bagan lama gestasi</span></button><button data-rm="spm"><b>Game sperma</b><span>Temukan yang normal, hitung morfologi, bab teori</span></button><button data-rm="wash"><b>Sperm washing</b><span>Simulasi lab: gradien, sentrifus, mikroskop</span></button><button data-rm="emb"><b>Embriologi</b><span>Tahap embrio, meiosis, blastosis</span></button></div></div>
+<div id="rp-kul"></div>
+<div id="rp-sal" style="display:none"><div class="layout"><div>
 <div class="stage"><canvas id="rep-cv" class="flat" width="720" height="440"></canvas>
 <div class="bar"><label>Hewan <select id="rep-sp"></select></label><span id="rep-sex"></span></div></div>
 <p class="muted">Diagram skematis. Klik bagian saluran reproduksi untuk keterangan.</p>
@@ -2943,7 +2991,7 @@ inits.repro=function(){
     <h3>Ringkasan</h3><p><b>Siklus:</b> ${RSP[k].row[1]}<br><b>Gestasi/inkubasi:</b> ${RSP[k].row[5]}<br><b>Plasenta:</b> ${RSP[k].row[6]}<br><b>Penis:</b> ${RSP[k].row[7]}</p>
     <h3>Bagian yang bisa diklik</h3><div class="chips">${[...new Set(spots.map(s=>s[3]))].map(n=>`<span class="chip" data-n="${n}">${n}</span>`).join('')}</div>
     <div class="imgslot"><img src="assets/repro/${k}-${sex==='f'?'betina':'jantan'}.jpg" alt="" onerror="this.remove()"></div>
-    <p class="note">Diagram skematis. Letakkan foto/atlas yang kamu punya hak pakainya di <code>assets/repro/${k}-${sex==='f'?'betina':'jantan'}.jpg</code> agar tampil di sini. Rujuk atlas untuk bentuk sebenarnya.</p>`;
+    <p class="note">Diagram skematis buatan sendiri. Untuk bentuk tiga dimensi dan hubungan dengan organ sekitar, lihat Anatomi 3D (Bab 6 dan 7).</p>`;
     $$('.chip',info).forEach(ch=>ch.onclick=()=>{const s=spots.find(x=>x[3]===ch.dataset.n);if(s)show(s);});
   }
   function show(s){info.innerHTML=`<button class="b" id="rback">← Ringkasan</button><h2 style="margin-top:10px">${s[3]}</h2><p>${s[4]}</p>`;$('#rback',info).onclick=draw;}
@@ -4668,17 +4716,39 @@ window.micPOV=function(){
 const LI=LANG==='en'?1:LANG==='jv'?2:0,tt=(a,b)=>LI===1?b:a;
 const _r=inits.repro;
 inits.repro=function(){_r();
- const panes=['sal','hor','spm','wash','emb'],ready={};
+ const panes=['kul','sal','hor','spm','wash','emb'],ready={};
  function rm(k){
   panes.forEach(p=>{$('#rp-'+p).style.display=p===k?'':'none';});
   $$('.rh-c button').forEach(b=>b.classList.toggle('on',b.dataset.rm===k));
   if(!ready[k]){ready[k]=1;
-   if(k==='hor')hor();
+   if(k==='kul')kul();
+   else if(k==='hor')hor();
    else if(k==='spm')window.mountSpm($('#rp-spm'));
    else if(k==='wash')window.mountWash($('#rp-wash'));
    else if(k==='emb'&&!done.embrio){done.embrio=1;inits.embrio();}}
   window.dispatchEvent(new Event('resize'));}
  $$('.rh-c button').forEach(b=>b.onclick=()=>rm(b.dataset.rm));
+
+ function kul(){
+  const T5=(h,rows)=>`<table class="tbl" style="font-size:13px"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  const CHS=[
+  [tt('Bab 1 · Pendahuluan dan poros hormon','Chapter 1 · Introduction and hormone axis'),()=>`<p>Reproduksi hewan diatur oleh <b>poros hipotalamus–hipofisis–gonad</b>. Hipotalamus melepas GnRH berdenyut, hipofisis anterior melepas FSH dan LH, gonad membuat steroid (estradiol, progesteron, testosteron) dan inhibin, lalu hormon gonad mengerem kembali lewat umpan balik negatif. Pada betina, estradiol tinggi menjelang ovulasi justru memberi <b>umpan balik positif</b> yang memicu lonjakan LH.</p><p>Diagram interaktifnya ada di kartu <b>Hormon &amp; masa bunting</b>. Fungsi dasar sistem reproduksi: (1) menghasilkan gamet, (2) memungkinkan fertilisasi, (3) memelihara fetus, (4) melahirkan, (5) menyusui.</p>`],
+  [tt('Bab 2 · Anatomi saluran betina','Chapter 2 · Female tract anatomy'),()=>`<p>Dari kranial ke kaudal: <b>ovarium</b> (dalam bursa ovarii) → <b>tuba uterina</b> (infundibulum, ampula, isthmus) → <b>uterus</b> (kornu, korpus, serviks) → <b>vagina</b> → <b>vestibulum</b> → <b>vulva</b>. Ovarium digantung oleh ligamentum suspensorium ovarii, uterus oleh ligamentum latum (mesometrium, mesosalpinx, mesovarium), dan ligamentum teres uteri berjalan di tepinya.</p>`+T5(['Spesies','Tipe uterus','Ciri khas'],[['Sapi, domba, kambing','Bikornu (kornu melingkar, korpus pendek)','Karunkula di endometrium; serviks dengan cincin annular'],['Kuda','Bikornu (korpus besar, kornu pendek)','Fossa ovulasi di ovarium; serviks lunak, berlipat'],['Babi','Bikornu, kornu sangat panjang dan berkelok','Serviks dengan bantalan interdigitasi (corkscrew)'],['Anjing, kucing','Bikornu, kornu panjang, korpus sangat pendek','Ovarium terbungkus bursa lemak; serviks sempit'],['Kelinci','Dupleks (dua serviks, dua korpus)','Dua lubang serviks masuk ke satu vagina'],['Manusia','Simpleks (satu rongga)','Satu korpus pir, dua tuba'],['Ayam','Oviduk kiri saja yang fungsional','Infundibulum, magnum, isthmus, uterus (kelenjar kulit telur), vagina']])],
+  [tt('Bab 3 · Anatomi saluran jantan','Chapter 3 · Male tract anatomy'),()=>`<p>Testis di skrotum (suhu 2–6 °C di bawah suhu tubuh berkat pleksus pampiniformis dan otot kremaster). Sperma dibentuk di tubulus seminiferus, matang di <b>epididimis</b> (kaput, korpus, kauda), lalu lewat <b>duktus deferens</b> ke uretra. Cairan semen ditambah oleh kelenjar aksesoris.</p>`+T5(['Spesies','Vesikula seminalis','Prostat','Bulbouretralis','Tipe penis'],[['Sapi, domba, kambing','Ada','Ada (korpus + disseminata)','Ada','Fibroelastis, fleksura sigmoid'],['Babi','Ada, besar','Ada','Ada, besar','Fibroelastis, ujung berpilin'],['Kuda','Ada','Ada','Ada','Muskulokavernosa, tanpa fleksura sigmoid'],['Anjing','Tidak ada','Ada (satu-satunya kelenjar aksesoris)','Tidak ada','Os penis + bulbus glandis (copulatory tie)'],['Kucing','Tidak ada','Ada','Ada','Berduri keratin (memicu ovulasi), os penis kecil'],['Manusia','Ada','Ada','Ada','Muskulokavernosa'],['Ayam','—','—','—','Tidak ada penis; kloaka dan papila fallus']])],
+  [tt('Bab 4 · Siklus birahi dan ovulasi','Chapter 4 · Oestrous cycle and ovulation'),()=>`<p>Siklus dibagi menjadi <b>fase folikuler</b> (proestrus dan estrus: folikel tumbuh, estradiol naik) dan <b>fase luteal</b> (metestrus dan diestrus: korpus luteum, progesteron dominan). Estrus adalah fase betina mau dikawini.</p>`+T5(['Spesies','Pola siklus','Panjang siklus','Lama estrus','Ovulasi'],[['Sapi','Poliestrus sepanjang tahun','±21 hari','±12–18 jam','Spontan, ±10–12 jam setelah estrus berakhir'],['Domba','Poliestrus musiman (hari pendek)','±16–17 hari','±24–36 jam','Spontan, ±24–30 jam setelah awal estrus'],['Kambing','Poliestrus musiman (hari pendek)','±21 hari','±24–48 jam','Spontan, ±30–36 jam setelah awal estrus'],['Babi','Poliestrus sepanjang tahun','±21 hari','±48–72 jam','Spontan, pada dua pertiga akhir estrus'],['Kuda','Poliestrus musiman (hari panjang)','±21–22 hari','±5–7 hari','Spontan, 24–48 jam sebelum estrus berakhir'],['Anjing','Monoestrus (±2 siklus/tahun)','Interval ±6–7 bulan','Proestrus ±9 hari, estrus ±9 hari','Spontan, oosit matang 48–72 jam setelahnya'],['Kucing','Poliestrus musiman','±14–21 hari','±4–10 hari bila tak kawin','Terinduksi kopulasi, ±24–48 jam sesudah kawin'],['Kelinci','Estrus hampir kontinu','—','Reseptif ±14 hari bergantian','Terinduksi kopulasi, ±10 jam sesudahnya'],['Manusia','Menstrual','±28 hari','—','Spontan, sekitar hari ke-14']])+`<p class="note">Angka adalah rata-rata buku ajar; ada variasi antarras dan individu.</p>`],
+  [tt('Bab 5 · Fertilisasi, implantasi, plasentasi','Chapter 5 · Fertilisation, implantation, placentation'),()=>`<p><b>Fertilisasi</b> terjadi di ampula tuba: sperma kapasitasi, reaksi akrosom, menembus zona pelusida, fusi dengan membran oosit, lalu blok polispermi. Zigot membelah menjadi morula dan blastokista, bergerak ke uterus, menetas dari zona, lalu <b>implantasi</b>. Plasenta menghubungkan darah ibu dan fetus untuk pertukaran gas, nutrisi, dan hormon. Teori tahap embrio lebih lengkap ada di kartu Embriologi.</p>`+T5(['Spesies','Bentuk plasenta','Lapisan pemisah ibu–fetus'],[['Sapi, domba, kambing','Kotiledon (kotiledon + karunkula)','Sinepiteliokorial'],['Babi, kuda','Difusa','Epiteliokorial'],['Anjing, kucing','Zonaria (sabuk)','Endoteliokorial'],['Manusia, kelinci, tikus','Diskoid','Hemokorial']])+`<p class="note">Karena lapisan pemisahnya tebal pada ruminansia, babi, dan kuda, antibodi ibu tidak lewat plasenta; anak mendapat antibodi dari <b>kolostrum</b>.</p>`],
+  [tt('Bab 6 · Kebuntingan dan partus','Chapter 6 · Pregnancy and parturition'),()=>`<p>Kebuntingan dipertahankan oleh progesteron (korpus luteum, dan plasenta pada kuda, domba, serta manusia pada fase tertentu). <b>Partus</b> dimulai oleh kortisol fetus yang mengubah keseimbangan steroid plasenta, memicu PGF2α dan oksitosin.</p><ol><li><b>Tahap 1:</b> kontraksi ringan, serviks membuka, hewan gelisah.</li><li><b>Tahap 2:</b> kontraksi kuat dan fetus dikeluarkan.</li><li><b>Tahap 3:</b> plasenta dikeluarkan (sapi normalnya sebelum ±12 jam).</li></ol><p>Diagnosis bunting: USG (paling umum), palpasi rektal pada sapi dan kuda, pengukuran hormon, dan radiografi pada anjing dan kucing menjelang akhir. Lama bunting tiap spesies ada di bagan kartu Hormon &amp; masa bunting.</p>`],
+  [tt('Bab 7 · Gangguan reproduksi umum','Chapter 7 · Common reproductive disorders'),()=>T5(['Gangguan','Spesies','Inti masalah'],[['Piometra','Anjing, kucing (betina utuh)','Uterus berisi nanah pada fase diestrus; darurat, ovariohisterektomi'],['Retensio sekundinarum','Sapi','Plasenta tidak lepas ±12 jam setelah partus; risiko metritis'],['Distokia','Semua','Kesulitan partus: ukuran fetus, posisi, inersia uteri'],['Kista ovarium','Sapi','Folikel besar tidak ovulasi; siklus berubah'],['Endometritis','Sapi, kuda','Radang endometrium; menurunkan kesuburan'],['Kriptorkismus','Anjing, kuda','Testis tidak turun ke skrotum; risiko tumor, sebaiknya dikastrasi'],['Pseudopregnansi','Anjing','Tanda bunting palsu pada fase luteal']])+`<p class="note">Ringkasan pendidikan, bukan panduan terapi. Diagnosis dan tindakan oleh dokter hewan.</p>`],
+  [tt('Bab 8 · Latihan soal','Chapter 8 · Practice questions'),()=>'<div id="kq"></div>']];
+  const Q=[['Kucing berovulasi karena…',['Lonjakan LH spontan','Kopulasi (terinduksi)','Penurunan progesteron'],1],['Plasenta anjing dan kucing berbentuk…',['Kotiledon','Difusa','Zonaria'],2],['Satu-satunya kelenjar aksesoris jantan pada anjing adalah…',['Prostat','Vesikula seminalis','Bulbouretralis'],0],['Luteolisis pada sapi dipicu oleh…',['Oksitosin sendiri','PGF2α dari endometrium','FSH'],1],['Uterus manusia bertipe…',['Dupleks','Bikornu','Simpleks'],2],['Pada kuda, ovulasi terjadi…',['Setelah estrus berakhir 1 minggu','24–48 jam sebelum estrus berakhir','Hanya setelah kopulasi'],1]];
+  $('#rp-kul').innerHTML=`<div class="binder"><div class="bt" id="kt">${CHS.map((c,i)=>`<button data-i="${i}" class="${i?'':'on'}">${c[0]}</button>`).join('')}</div><div class="bp" id="kp"></div></div>`;
+  const show=i=>{$$('#kt button').forEach((b,j)=>b.classList.toggle('on',j===i));$('#kp').innerHTML=`<h2>${CHS[i][0]}</h2>`+CHS[i][1]();if(i===CHS.length-1)quiz();};
+  $$('#kt button').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+  function quiz(){let qi=0,sc=0;const el=$('#kq');const go=()=>{if(qi>=Q.length){el.innerHTML=`<p><b>${tt('Skor','Score')}: ${sc}/${Q.length}</b></p><button class="b" id="kr">${tt('Ulangi','Again')}</button>`;$('#kr').onclick=()=>{qi=0;sc=0;go();};return;}
+   const q=Q[qi];el.innerHTML=`<p><b>${qi+1}/${Q.length}.</b> ${q[0]}</p>`+q[1].map((o,j)=>`<button class="b qo" data-j="${j}">${o}</button>`).join('');
+   $$('.qo',el).forEach(b=>b.onclick=()=>{const ok=+b.dataset.j===q[2];if(ok)sc++;$$('.qo',el).forEach(x=>{x.disabled=true;if(+x.dataset.j===q[2])x.classList.add('ok');});if(!ok)b.classList.add('bad');setTimeout(()=>{qi++;go();},900);});};go();}
+  show(0);
+ }
  function hor(){
   const N={
    hyp:[tt('Hipotalamus','Hypothalamus'),tt('Melepas GnRH secara berdenyut (pulsatil). Frekuensi dan amplitudo denyut menentukan apakah hipofisis lebih banyak melepas FSH atau LH. Pada musim kawin musiman (domba, kuda), cahaya lewat melatonin mengatur denyut ini.','Releases GnRH in pulses. Pulse frequency and amplitude decide whether the pituitary releases more FSH or LH. In seasonal breeders (sheep, horse) day length acts through melatonin.')],
@@ -4705,11 +4775,28 @@ inits.repro=function(){_r();
   setTimeout(()=>$$('#gest i').forEach(e=>e.style.width='calc('+e.dataset.w+'% - 150px)'),60);
   $$('.hpg .nd').forEach(g=>g.onclick=()=>{$$('.hpg .nd').forEach(x=>x.classList.toggle('on',x===g));const n=N[g.dataset.n];$('#hor-info').innerHTML=`<h2>${n[0]}</h2><p>${n[1]}</p>`;});
  }
- rm('sal');
+ rm('kul');
 };
 const _m=inits.mikro;inits.mikro=function(){_m();try{micPOV();}catch(e){console.error(e);}};
 })();
 
+</script>
+<script>
+(function(){
+const root=document.documentElement,tb=document.getElementById('thm'),db=document.getElementById('duckb');
+const sync=()=>{const l=root.getAttribute('data-th')==='light';if(tb)tb.textContent=l?'🌙':'☀️';};sync();
+if(tb)tb.onclick=()=>{const n=root.getAttribute('data-th')==='light'?'dark':'light';root.setAttribute('data-th',n);try{localStorage.setItem('th',n);}catch(e){}sync();};
+const fine=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!fine){if(db)db.style.display='none';return;}
+let on=true;try{on=localStorage.getItem('duck')!=='0';}catch(e){}
+const d=document.createElement('div');d.id='duck';d.innerHTML='<svg viewBox="0 0 40 40"><g class="lg l1"><path d="M15 31v6M12 37h6" stroke="#ff8a1f" stroke-width="2" fill="none" stroke-linecap="round"/></g><g class="lg l2"><path d="M23 31v6M20 37h6" stroke="#ff8a1f" stroke-width="2" fill="none" stroke-linecap="round"/></g><g class="bd"><ellipse cx="19" cy="24" rx="12" ry="9" fill="#ffd84a" stroke="#e0a800" stroke-width="1.3"/><circle cx="27" cy="12" r="7.5" fill="#ffd84a" stroke="#e0a800" stroke-width="1.3"/><path d="M33 12l6 2.4-6 2.4z" fill="#ff8a1f"/><circle cx="29" cy="10.5" r="1.4" fill="#12304f"/><path d="M8 22q6 7 14 2" fill="none" stroke="#e0a800" stroke-width="1.3"/></g></svg>';document.body.appendChild(d);
+let mx=-100,my=-100,x=-100,y=-100,face=1,last=0,raf=0;
+const show=()=>{d.style.display=on?'block':'none';if(db)db.style.opacity=on?1:.45;};show();
+if(db)db.onclick=()=>{on=!on;try{localStorage.setItem('duck',on?'1':'0');}catch(e){}show();};
+addEventListener('pointermove',e=>{mx=e.clientX+22;my=e.clientY+18;last=performance.now();});
+function tick(){if(on){const dx=mx-x,dy=my-y,dist=Math.hypot(dx,dy);if(dist>6){x+=dx*.08;y+=dy*.08;if(Math.abs(dx)>3)face=dx>0?1:-1;}d.classList.toggle('idle',dist<10||performance.now()-last>900);d.style.transform=`translate(${x-19}px,${y-19}px) scaleX(${face})`;}raf=requestAnimationFrame(tick);}
+tick();
+})();
 </script>
 </body>
 </html>
