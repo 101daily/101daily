@@ -5089,6 +5089,7 @@ try{anatomi();}catch(e){console.error(e);}
 })();
 
 /* ---------- Kardiologi · Auskultasi interaktif (suara dibuat dengan sintesis WebAudio) ---------- */
+/* ---------- Kardiologi · Auskultasi interaktif (suara dibuat dengan sintesis WebAudio) ---------- */
 inits.kardio=function(){
 const host=$('#tab-kardio');
 const SP={anjing:{n:'Anjing',hr:110,lo:70,hi:160,note:'Frekuensi istirahat 70–160/menit (anjing kecil lebih cepat).'},kucing:{n:'Kucing',hr:180,lo:140,hi:220,note:'140–220/menit; sering purring yang menutupi bunyi jantung, murmur dinamis bisa hilang saat tenang.'},kuda:{n:'Kuda',hr:36,lo:28,hi:44,note:'28–44/menit; S3 dan S4 sering terdengar dan blok AV derajat dua fisiologis dapat normal pada kuda istirahat.'},sapi:{n:'Sapi',hr:66,lo:48,hi:84,note:'48–84/menit; auskultasi kiri pada ruang antariga 3–5, jauh dari rumen yang bising.'}};
@@ -5244,8 +5245,112 @@ $('#kd-quiz').onclick=()=>{const pool=C.filter(c=>c.sp.includes(sp)&&c.k!=='norm
  const save=cur;cur=t;const p=PM[t.pmi]||PM.M;side=t.k==='vsd'?'R':p[3];pos=t.k==='vsd'?{x:PM.T[0],y:PM.T[1]}:{x:p[0],y:p[1]};grade=Math.max(3,t.gr||3);$('#kd-gr').value=grade;$('#kd-grv').textContent=grade+'/6';drawSv();regen();info();$('#kd-list').querySelectorAll('button').forEach(b=>b.classList.remove('on'));start();};
 window.addEventListener('beforeunload',()=>stop());
 document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(b&&b.dataset.tab!=='kardio')stop();});
-pick('normal');
+window.kdPick=pick;pick('normal');
 };
+
+/* ---------- Jantung 3D per spesies (manusia, anjing, kucing, kuda, sapi) ---------- */
+(function(){
+const k0=inits.kardio;
+inits.kardio=function(){k0();try{heart3d();}catch(e){console.error(e);}};
+const SPC={
+ manusia:{n:'Manusia',tilt:40,len:1,rad:1,wall:.34,rv:1,arch:3,pv:4,os:0,hear:0,w:'± 250–350 g (± 0,5% bobot badan)',pos:'Ruang antariga 2–5 kiri; apeks di ruang antariga 5, sekitar garis midklavikula kiri. Jantung miring ± 40° dengan apeks ke kiri-bawah-depan, bertumpu pada diafragma.',cor:'Dominan kanan pada ± 70% orang (a. interventrikularis posterior dari RCA).',vc:'Vena kava superior dan inferior; azigos kecil bermuara ke kava superior.',note:'Hanya tiga cabang lengkung aorta: trunkus brakiosefalika, karotis komunis kiri, subklavia kiri.'},
+ anjing:{n:'Anjing',tilt:20,len:.96,rad:1.08,wall:.3,rv:1,arch:2,pv:5,os:0,hear:1,w:'± 0,75–0,9% bobot badan (lebih besar pada anjing atletik)',pos:'Ruang antariga 3–6 (iga 3–6); jantung lebih tegak dan lebih bulat, apeks dekat sternum dan sedikit ke kiri. Bidang auskultasi: mitral di ruang antariga 5 kiri, aorta ruang 4, pulmonal ruang 3.',cor:'Dominan kiri pada sebagian besar anjing (cabang sirkumfleks memberi a. interventrikularis paraconalis dan subsinuosa).',vc:'Vena kava kranial dan kaudal; vena azigos kanan bermuara ke vena kava kranial.',note:'Dari lengkung aorta keluar dua cabang: trunkus brakiosefalika dan arteri subklavia kiri.'},
+ kucing:{n:'Kucing',tilt:30,len:1.06,rad:.92,wall:.3,rv:.95,arch:2,pv:5,os:0,hear:1,w:'± 0,3–0,5% bobot badan (perkiraan)',pos:'Ruang antariga 3–6 (iga 3–6), lebih miring dan lebih langsing daripada anjing; pada kucing tua aorta tampak "berkelok" di radiograf (normal).',cor:'Pola koroner mirip anjing: cabang kiri dominan (perkiraan).',vc:'Vena kava kranial dan kaudal.',note:'Moderator band menonjol di ventrikel kanan; "false tendon" di ventrikel kiri umum. Dua cabang lengkung aorta seperti anjing.'},
+ kuda:{n:'Kuda',tilt:22,len:1.18,rad:.98,wall:.38,rv:1.02,arch:1,pv:6,os:0,hear:1,w:'± 0,6–1,0% bobot badan; ± 3–5 kg pada kuda 500 kg',pos:'Ruang antariga 3–6 kiri; apeks tepat di atas sternum dan agak ke belakang siku. Jantung besar, memanjang, dan miring ke kaudal.',cor:'Koroner kanan dominan pada banyak kuda (perkiraan).',vc:'Vena kava kranial dan kaudal.',note:'Aorta memberi satu cabang besar: trunkus brakiosefalika. Dinding ventrikel kiri sangat tebal; tonus vagal tinggi menyebabkan blok AV derajat dua fisiologis.'},
+ sapi:{n:'Sapi',tilt:18,len:1.06,rad:1.02,wall:.36,rv:1,arch:1,pv:6,os:1,hear:1,w:'± 0,4–0,5% bobot badan (perkiraan)',pos:'Ruang antariga 3–5 kiri; apeks di dekat sternum, jantung lebih ke depan dibanding kuda.',cor:'Dominasi kiri atau seimbang bervariasi.',vc:'Vena kava kranial dan kaudal.',note:'Terdapat tulang jantung (os cordis) di pangkal aorta; aorta memberi satu trunkus brakiosefalika. Retikulum tepat di belakang jantung, penyebab perikarditis traumatik (hardware disease).'}
+};
+const ST={
+ lv:['Ventrikel kiri','Ventriculus sinister','Ruang berdinding tebal yang memompa darah beroksigen ke seluruh tubuh lewat aorta. Membentuk apeks jantung. Tekanan sistolik tinggi, sehingga dinding 3–4 kali lebih tebal daripada ventrikel kanan.'],
+ rv:['Ventrikel kanan','Ventriculus dexter','Berbentuk sabit menyelubungi ventrikel kiri di sisi depan-kanan; dinding lebih tipis karena memompa darah ke paru (tekanan rendah). Terdapat trabekula, moderator band, dan otot papilaris.'],
+ la:['Atrium kiri','Atrium sinistrum','Menerima darah beroksigen dari vena-vena pulmonalis; terletak di belakang. Pembesarannya (mis. pada regurgitasi mitral anjing) tampak pada radiograf.'],
+ ra:['Atrium kanan','Atrium dextrum','Menerima darah miskin oksigen dari vena kava kranial dan kaudal serta sinus koronarius. Simpul sinoatrial (pemicu denyut) berada di dindingnya dekat muara kava kranial.'],
+ aorta:['Aorta (lengkung aorta)','Aorta, arcus aortae','Arteri terbesar; naik dari ventrikel kiri, melengkung ke kiri, lalu turun sebagai aorta toraks.'],
+ pt:['Trunkus pulmonalis','Truncus pulmonalis','Keluar dari ventrikel kanan dan bercabang menjadi arteri pulmonalis kanan dan kiri. Ligamentum arteriosum (sisa duktus) menghubungkannya ke lengkung aorta; bila duktus tetap terbuka = PDA.'],
+ vcc:['Vena kava kranial','Vena cava cranialis','Mengalirkan darah dari kepala, leher, dan kaki depan ke atrium kanan.'],
+ vck:['Vena kava kaudal','Vena cava caudalis','Mengalirkan darah dari tubuh bagian belakang melewati diafragma ke atrium kanan.'],
+ pv:['Vena pulmonalis','Venae pulmonales','Membawa darah beroksigen dari paru ke atrium kiri.'],
+ lad:['Arteri koroner kiri (ramus interventrikularis)','Ramus interventricularis paraconalis','Berjalan di alur interventrikular depan; memberi darah dinding ventrikel kiri dan septum.'],
+ cx:['Ramus sirkumfleks','Ramus circumflexus','Melingkar di alur atrioventrikular kiri; pada anjing sering dominan.'],
+ rca:['Arteri koroner kanan','Arteria coronaria dextra','Berjalan di alur atrioventrikular kanan; memberi darah atrium dan ventrikel kanan.'],
+ br:['Cabang lengkung aorta','Truncus brachiocephalicus dan cabang','Membawa darah ke kepala dan kaki depan. Jumlah cabang berbeda antarspesies (tabel di bawah).'],
+ vm:['Katup mitral (AV kiri)','Valva atrioventricularis sinistra (mitralis)','Dua daun (bikuspid) antara atrium dan ventrikel kiri. Auskultasi: apeks kiri, ruang antariga 5.','mr'],
+ vt:['Katup trikuspid (AV kanan)','Valva atrioventricularis dextra (tricuspidalis)','Tiga daun antara atrium dan ventrikel kanan. Auskultasi: dada kanan, ruang antariga 3–5.','tr'],
+ va:['Katup aorta','Valva aortae','Katup semilunar tiga kantong antara ventrikel kiri dan aorta; muara arteri koroner ada di sinus Valsalva. Auskultasi: basis kiri, ruang antariga 4.','as'],
+ vp:['Katup pulmonal','Valva trunci pulmonalis','Katup semilunar antara ventrikel kanan dan trunkus pulmonalis. Auskultasi: basis kiri, ruang antariga 3.','ps'],
+ pap:['Otot papilaris dan korda tendinea','Mm. papillares, chordae tendineae','Menahan daun katup AV agar tidak terbalik ke atrium saat sistol. Putusnya korda menyebabkan regurgitasi mitral akut.'],
+ mod:['Moderator band (trabekula septomarginalis)','Trabecula septomarginalis','Jalur konduksi yang menyilang rongga ventrikel kanan; menonjol pada kucing dan ruminansia.'],
+ os:['Os cordis','Os cordis','Tulang kecil penyangga cincin aorta pada sapi (dan beberapa ruminansia).']
+};
+function heart3d(){
+ const host=$('#tab-kardio'),box=host.querySelector('.kg');
+ box.insertAdjacentHTML('beforebegin',`<div class="cd" id="h3"><h3>Jantung 3D per spesies</h3><p class="muted" style="margin:0 0 6px">Putar, zoom, dan klik bagian jantung. Bandingkan bentuk dan posisinya antara manusia, anjing, kucing, kuda, dan sapi. Model dibuat prosedural dari proporsi atlas; bentuk tepatnya bervariasi antarindividu.</p>
+ <div class="row"><label>Spesies <select id="h3-sp"></select></label><label><input type="checkbox" id="h3-vs" checked> Pembuluh besar</label><label><input type="checkbox" id="h3-co" checked> Arteri koroner</label><label><input type="checkbox" id="h3-va" checked> Katup</label><label><input type="checkbox" id="h3-tl"> Posisi miring di dada</label><label>Potong depan <input type="range" id="h3-cl" min="0" max="100" value="0" style="width:110px"></label><button class="b" id="h3-rs">Reset kamera</button></div>
+ <div style="display:grid;grid-template-columns:minmax(300px,1.3fr) minmax(260px,1fr);gap:12px"><div id="h3-v" style="height:430px;border-radius:10px;background:linear-gradient(#cfe3ff,#f4f9ff);position:relative;overflow:hidden"></div><div class="inf" id="h3-i"></div></div>
+ <details open><summary>Perbedaan jantung antarspesies</summary><div id="h3-t"></div></details></div>`);
+ const sel=$('#h3-sp');sel.innerHTML=Object.keys(SPC).map(k=>`<option value="${k}">${SPC[k].n}</option>`).join('');
+ const v=createViewer($('#h3-v'));const root=new THREE.Group();v.scene.add(root);let H=null,sp='anjing';sel.value=sp;
+ const clip=new THREE.Plane(new THREE.Vector3(0,0,-1),1.0);
+ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,side:THREE.DoubleSide},o));
+ const tip=document.createElement('div');tip.style.cssText='position:absolute;pointer-events:none;background:rgba(20,30,50,.85);color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;display:none;z-index:3';$('#h3-v').appendChild(tip);
+ let sid=null,lay={vs:1,co:1,va:1},pick=[];
+ function lathe(f,y0,y1,n=28){const p=[];for(let i=0;i<=n;i++){const y=y0+(y1-y0)*i/n,u=i/n;p.push(new THREE.Vector2(Math.max(.0001,f(u)),y));}return new THREE.LatheGeometry(p,36);}
+ function tube(pts,r0,r1,seg=40){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const g=new THREE.TubeGeometry(c,seg,1,10,false),pos=g.attributes.position;const nTub=seg+1,rad=11;for(let i=0;i<nTub;i++){const t=i/seg,r=r0+(r1-r0)*t,cp=c.getPoint(t);for(let j=0;j<rad;j++){const k=i*rad+j;pos.setXYZ(k,cp.x+(pos.getX(k)-cp.x)*r,cp.y+(pos.getY(k)-cp.y)*r,cp.z+(pos.getZ(k)-cp.z)*r);}}g.computeVertexNormals();return g;}
+ function add(grp,id,geo,mat,pos,o={}){const m=new THREE.Mesh(geo,mat);if(pos)m.position.set(...pos);if(o.sc)m.scale.set(...o.sc);if(o.rot)m.rotation.set(...o.rot);m.userData.s=id;grp.add(m);if(!o.nopick)pick.push(m);return m;}
+ function build(){if(H){root.remove(H);H.traverse(o=>{o.geometry&&o.geometry.dispose();});}
+  pick=[];const P=SPC[sp],g=new THREE.Group(),shell=new THREE.Group(),inner=new THREE.Group(),ves=new THREE.Group(),cor=new THREE.Group(),val=new THREE.Group();g.add(shell,inner,ves,cor,val);g.userData={ves,cor,val};
+  const cm=[clip];const mLV=M(0xc0504a,{clippingPlanes:cm}),mRV=M(0xd2706a,{clippingPlanes:cm}),mA=M(0xb8625c,{clippingPlanes:cm});
+  const lvF=u=>.56*P.rad*Math.pow(u,.6)*(1-Math.pow(Math.max(0,(u-.86)/.14),2.5)*.5),L=1.3*P.len;
+  // ventrikel kiri
+  const lv=add(shell,'lv',lathe(lvF,-1.0*P.len,.3),mLV);lv.scale.z=.82;lv.position.set(.1,0,0);
+  const lvc=add(inner,'lv',lathe(u=>lvF(u)*(1-P.wall*1.45),-1.0*P.len+.1,.28),M(0xe35d5d,{emissive:0x220000}),null,{nopick:1});lvc.scale.z=.82;lvc.position.set(.1,.0,0);
+  // ventrikel kanan (sabit)
+  const rvF=u=>.46*P.rv*Math.pow(u,.5)*(1-Math.pow(Math.max(0,(u-.8)/.2),2)*.6);
+  const rv=add(shell,'rv',lathe(rvF,-.78*P.len,.38),mRV);rv.scale.set(.58,1,1.0);rv.position.set(-.42,0,.28);rv.rotation.z=.08;
+  const rvc=add(inner,'rv',lathe(u=>rvF(u)*.74,-.7*P.len,.36),M(0x5f86d6),null,{nopick:1});rvc.scale.set(.58,1,1.0);rvc.position.set(-.42,0,.28);rvc.rotation.z=.08;
+  // atria dan aurikula
+  const ra=add(shell,'ra',AG.blob(.4,.4,.36,.05,2),mA,[-.62,.55,-.08]);const raa=add(shell,'ra',AG.blob(.22,.13,.2,.05,5),mA,[-.28,.74,.34],{rot:[0,0,-.6]});
+  const la=add(shell,'la',AG.blob(.44,.3,.4,.05,4),mA,[.12,.62,-.48]);const laa=add(shell,'la',AG.blob(.22,.13,.18,.05,7),mA,[.5,.7,.22],{rot:[0,0,.7]});
+  add(inner,'ra',AG.blob(.31,.31,.27,0,1),M(0x5f86d6),[-.62,.55,-.08],{nopick:1});add(inner,'la',AG.blob(.35,.22,.3,0,1),M(0xe35d5d),[.12,.62,-.48],{nopick:1});
+  // papillaris, moderator band, os cordis
+  [[.02,-.35],[.25,-.4]].forEach(a=>add(inner,'pap',new THREE.ConeGeometry(.045,.3,10),M(0xf0d9b8),[a[0]+.08,a[1]*P.len,.02],{rot:[0,0,Math.PI]}));
+  add(inner,'mod',tube([[-.56,-.18*P.len,.12],[-.34,-.26*P.len,.3],[-.14,-.32*P.len,.14]],.018,.018,10),M(0xf0d9b8),null);
+  if(P.os){add(val,'os',new THREE.SphereGeometry(.07,12,10),M(0xf3ecdc),[.03,.3,.0],{sc:[1.5,.8,1]});}
+  // pembuluh
+  const A=M(0xd13b3b),Bl=M(0x4666c7),Pu=M(0x7e5ec8),Rd=M(0xe35d5d);
+  add(ves,'aorta',tube([[.04,.3,.02],[.02,.75,-.02],[.12,1.2,-.1],[.5,1.34,-.2],[.78,1.02,-.4],[.84,.2,-.55],[.84,-.9,-.6]],.2,.17),A);
+  const brs=P.arch===3?[[[.05,1.22,-.08],[.0,1.6,-.02],[-.08,1.9,.0]],[[.2,1.28,-.12],[.22,1.65,-.12],[.22,1.95,-.1]],[[.36,1.33,-.17],[.5,1.6,-.22],[.62,1.8,-.28]]]:P.arch===2?[[[.07,1.23,-.1],[.0,1.6,-.02],[-.08,1.95,.0]],[[.4,1.33,-.18],[.55,1.6,-.24],[.66,1.8,-.3]]]:[[[.08,1.24,-.1],[.02,1.6,-.02],[-.05,2.0,.0]]];
+  brs.forEach(b=>add(ves,'br',tube(b,.085,.07,16),A));
+  add(ves,'pt',tube([[-.22,.5,.42],[-.06,.85,.38],[.2,1.04,.18],[.34,1.0,-.1]],.17,.15),Pu);
+  add(ves,'pt',tube([[.34,1.0,-.1],[.62,1.05,-.2],[.86,.92,-.28]],.1,.08,16),Pu);add(ves,'pt',tube([[.34,1.0,-.1],[.0,1.0,-.32],[-.48,.95,-.34]],.09,.08,16),Pu);
+  add(ves,'vcc',tube([[-.62,1.85,-.08],[-.62,1.2,-.1],[-.62,.85,-.08]],.14,.15),Bl);
+  add(ves,'vck',tube([[-.7,-.9,-.35],[-.68,-.3,-.25],[-.62,.25,-.1]],.15,.15),Bl);
+  const npv=P.pv;for(let i=0;i<npv;i++){const a=(i/(npv-1)-.5)*2.4;add(ves,'pv',tube([[.12+Math.sin(a)*.2,.62,-.5],[.12+Math.sin(a)*.55,.7-Math.abs(a)*.05,-.62],[.12+Math.sin(a)*.9,.7-Math.abs(a)*.12,-.74]],.07,.06,10),Rd);}
+  // koroner
+  const C=M(0xff7a2f),CV=M(0x3b55b0);
+  add(cor,'lad',tube([[.03,.34,.12],[.14,.2,.34],[.12,-.2,.52],[.07,-.62*P.len,.5],[.08,-.95*P.len,.1]],.03,.02,24),C);
+  add(cor,'cx',tube([[.04,.34,.04],[.4,.28,-.02],[.55,.1,-.22],[.42,.02,-.46]],.03,.022,20),C);
+  add(cor,'rca',tube([[.0,.34,.06],[-.28,.28,.4],[-.66,.12,.32],[-.78,.1,-.05],[-.55,.0,-.45]],.03,.022,24),C);
+  add(cor,'lad',tube([[.2,.3,.3],[.28,0,.5],[.24,-.5,.46]],.016,.014,16),CV,null,{nopick:1});
+  // katup
+  const vm=(id,p,c)=>{const m=add(val,id,new THREE.TorusGeometry(.11,.028,10,24),M(c,{emissive:c,emissiveIntensity:.35}),p,{rot:[Math.PI/2.4,0,0]});};
+  vm('vm',[.12,.2,-.1],0xffd23f);vm('vt',[-.4,.2,.1],0xffd23f);vm('va',[.03,.3,.04],0x44d7a8);vm('vp',[-.2,.46,.4],0x44d7a8);
+  root.add(H=g);H.scale.setScalar(1);
+  g.userData.P=P;setTilt();applyLayers();paintSel();v.fit(root,new THREE.Vector3(.2,.15,1.9));renderInfo();}
+ function setTilt(){const P=SPC[sp];H.rotation.z=$('#h3-tl').checked?THREE.MathUtils.degToRad(P.tilt):0;H.rotation.x=0;H.rotation.y=0;}
+ function applyLayers(){H.userData.ves.visible=$('#h3-vs').checked;H.userData.cor.visible=$('#h3-co').checked;H.userData.val.visible=$('#h3-va').checked;clip.constant=1.0-($('#h3-cl').value/100)*1.65;}
+ function paintSel(){root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&o.userData.s){const on=o.userData.s===sid;o.material.emissiveIntensity=on?.9:(o.userData.s.startsWith('v')&&o.userData.s.length==2?.35:0);if(on)o.material.emissive.setHex(0xffe08a);}});}
+ function renderInfo(){const P=SPC[sp];let h='';
+  if(sid&&ST[sid]){const s=ST[sid];h=`<h3>${s[0]}</h3><p class="muted"><i>${s[1]}</i></p><p>${s[2]}</p>${sid==='br'?`<p><b class="k">${P.n}:</b> ${P.note}</p>`:''}${sid==='lad'||sid==='cx'||sid==='rca'?`<p><b class="k">${P.n}:</b> ${P.cor}</p>`:''}${sid==='vcc'||sid==='vck'?`<p><b class="k">${P.n}:</b> ${P.vc}</p>`:''}${sid==='pv'?`<p><b class="k">${P.n}:</b> pada model ${P.pv} muara (bervariasi pada hewan; manusia 4).</p>`:''}${sid==='os'?'<p>Hanya pada sapi dan beberapa ruminansia.</p>':''}${(s[3]&&P.hear)?`<button class="b" data-hear="${s[3]}">🔊 Dengarkan bila katup ini bermasalah</button>`:''}<p><button class="b" id="h3-x">← ringkasan ${P.n}</button></p>`;}
+  else h=`<h3>${P.n}</h3><p><b class="k">Berat jantung:</b> ${P.w}</p><p><b class="k">Posisi di dada:</b> ${P.pos}</p><p><b class="k">Lengkung aorta:</b> ${P.note}</p><p><b class="k">Vena besar:</b> ${P.vc}</p><p><b class="k">Koroner:</b> ${P.cor}</p><p class="muted">Klik ruang, pembuluh, atau cincin katup (kuning = AV, hijau = semilunar) untuk keterangan. Geser "Potong depan" untuk melihat rongga dan otot papilaris.</p>`;
+  const el=$('#h3-i');el.innerHTML=h;const x=$('#h3-x');if(x)x.onclick=()=>{sid=null;paintSel();renderInfo();};$$('[data-hear]',el).forEach(b=>b.onclick=()=>{if(window.kdPick){window.kdPick(b.dataset.hear);host.querySelector('.kg').scrollIntoView({behavior:'smooth'});}});}
+ enablePicking(v,()=>pick.filter(m=>m.visible&&m.parent.visible),hs=>{if(!hs)return;const id=hs[0].object.userData.s;sid=id;paintSel();renderInfo();},(hs,e)=>{if(hs){const s=ST[hs[0].object.userData.s];const r=$('#h3-v').getBoundingClientRect();tip.style.display='block';tip.style.left=(e.clientX-r.left+12)+'px';tip.style.top=(e.clientY-r.top+8)+'px';tip.textContent=s?s[0]:'';v.renderer.domElement.style.cursor='pointer';}else{tip.style.display='none';v.renderer.domElement.style.cursor='grab';}});
+ sel.onchange=()=>{sp=sel.value;sid=null;build();};
+ ['vs','co','va','cl'].forEach(k=>$('#h3-'+k).oninput=applyLayers);$('#h3-tl').onchange=setTilt;$('#h3-rs').onclick=()=>v.reset();
+ const TB=[['Berat jantung','w'],['Posisi di dada','pos'],['Cabang lengkung aorta','note'],['Vena besar','vc'],['Dominasi koroner','cor']];
+ $('#h3-t').innerHTML=`<div style="overflow:auto"><table><tr><th></th>${Object.keys(SPC).map(k=>`<th>${SPC[k].n}</th>`).join('')}</tr>${TB.map(r=>`<tr><td><b>${r[0]}</b></td>${Object.keys(SPC).map(k=>`<td>${SPC[k][r[1]]}</td>`).join('')}</tr>`).join('')}<tr><td><b>Vena pulmonalis</b></td>${Object.keys(SPC).map(k=>`<td>${SPC[k].pv===4?'4':'± 5–7 (bervariasi)'}</td>`).join('')}</tr><tr><td><b>Os cordis</b></td>${Object.keys(SPC).map(k=>`<td>${SPC[k].os?'Ada':'Tidak ada'}</td>`).join('')}</tr></table></div><p class="muted">Angka bobot dan dominasi koroner adalah perkiraan umum dari literatur anatomi; variasi antarindividu dan ras besar.</p><p class="src" style="font-size:12px;color:var(--mut)"><b>Sumber:</b> König &amp; Liebich, <i>Veterinary Anatomy of Domestic Mammals</i>; Dyce, Sack &amp; Wensing, <i>Textbook of Veterinary Anatomy</i>; Kittleson &amp; Kienle, <i>Small Animal Cardiovascular Medicine</i>; Standring (ed.), <i>Gray's Anatomy</i> 42nd ed.</p>`;
+ build();
+}
+})();
 
 </script>
 <script>
