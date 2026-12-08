@@ -168,7 +168,7 @@ main::after{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;back
 <button data-tab="repro">Reproduksi</button>
 <button data-tab="darah">Hematologi · Apusan Darah</button>
 <button data-tab="farma">Farmakologi</button>
-<button data-tab="imun">Imunologi</button>
+<button data-tab="kardio">Kardiologi · Auskultasi</button><button data-tab="imun">Imunologi</button>
 <button data-tab="tentang">Consultation</button>
 </nav>
 </header>
@@ -290,6 +290,7 @@ main::after{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;back
 
 
 <section class="tab" id="tab-farma"></section>
+<section class="tab" id="tab-kardio"></section>
 <section class="tab" id="tab-imun"></section>
 <section class="tab" id="tab-tentang"><div class="about" id="about"></div></section>
 
@@ -5086,6 +5087,165 @@ const w=(k,f)=>{const o=inits[k];inits[k]=function(){const r=o&&o.apply(this,arg
 w('darah',darah);w('embrio',emb);{const m=window.mountSpm;if(m)window.mountSpm=function(){const r=m.apply(this,arguments);try{spermato();}catch(e){console.error(e);}return r;};}
 try{anatomi();}catch(e){console.error(e);}
 })();
+
+/* ---------- Kardiologi · Auskultasi interaktif (suara dibuat dengan sintesis WebAudio) ---------- */
+inits.kardio=function(){
+const host=$('#tab-kardio');
+const SP={anjing:{n:'Anjing',hr:110,lo:70,hi:160,note:'Frekuensi istirahat 70–160/menit (anjing kecil lebih cepat).'},kucing:{n:'Kucing',hr:180,lo:140,hi:220,note:'140–220/menit; sering purring yang menutupi bunyi jantung, murmur dinamis bisa hilang saat tenang.'},kuda:{n:'Kuda',hr:36,lo:28,hi:44,note:'28–44/menit; S3 dan S4 sering terdengar dan blok AV derajat dua fisiologis dapat normal pada kuda istirahat.'},sapi:{n:'Sapi',hr:66,lo:48,hi:84,note:'48–84/menit; auskultasi kiri pada ruang antariga 3–5, jauh dari rumen yang bising.'}};
+// t: tipe suara. s=sistolik, d=diastolik, c=kontinu, x=ekstra, i=irama, m=redam, n=normal
+const C=[
+{k:'normal',n:'Normal ("lub-dub")',g:'Normal',t:'n',pmi:'M',gr:0,sp:['anjing','kucing','kuda','sapi'],
+ wkt:'S1 (penutupan katup AV) lalu jeda sistol, S2 (penutupan katup semilunar), jeda diastol lebih panjang.',lok:'Terdengar di seluruh area jantung; S1 paling keras di apeks, S2 paling keras di basis.',tampil:'Bunyi bersih dua komponen, tanpa suara tambahan.',why:'Penutupan katup mengguncang darah dan dinding jantung; S1 menandai awal sistol, S2 akhir sistol.',lain:'Denyut femoralis kuat dan seirama dengan S1.',dx:'Dasar pembanding untuk semua kelainan.',tx:'—'},
+{k:'mr',n:'Regurgitasi mitral (penyakit katup degeneratif)',g:'Murmur sistolik',t:'s',shape:'holo',pmi:'M',bp:150,gr:3,sp:['anjing','kucing'],
+ wkt:'Holosistolik (plateau dari S1 sampai S2), kualitas meniup/ "whoosh", menutupi S1.',lok:'Apeks kiri (ruang antariga 5), menjalar ke basis kiri dan sering terasa di sisi kanan bila berat.',tampil:'"Shhh" sepanjang sistol, intensitas konstan. Grade biasanya naik seiring beratnya penyakit.',why:'Daun katup mitral menebal dan tidak menutup rapat (endokardiosis, terutama anjing ras kecil seperti Cavalier King Charles). Darah bocor mundur dari ventrikel kiri ke atrium kiri saat sistol, menimbulkan pusaran turbulen.',lain:'Batuk, intoleransi latihan, atrium kiri membesar; murmur grade ≥ IV sering berarti ada pembesaran jantung.',dx:'Ekokardiografi (Doppler warna), radiografi toraks, NT-proBNP, tekanan darah.',tx:'Ditetapkan dokter hewan menurut stadium ACVIM (B1–D): pemantauan, pimobendan, diuretik, ACE-inhibitor, dan lain-lain.'},
+{k:'tr',n:'Regurgitasi trikuspid',g:'Murmur sistolik',t:'s',shape:'holo',pmi:'T',bp:130,gr:3,sp:['anjing','kucing'],
+ wkt:'Holosistolik.',lok:'Apeks kanan (ruang antariga 3–5 sisi kanan); jarang menjalar ke kiri.',tampil:'Serupa MR tetapi terdengar terkeras di dada kanan; distensi dan denyut vena jugularis.',why:'Katup trikuspid bocor akibat degenerasi atau dilatasi ventrikel kanan (hipertensi pulmonal, dirofilariasis).',lain:'Denyut vena jugularis positif, asites pada gagal jantung kanan.',dx:'Ekokardiografi Doppler; pemeriksaan heartworm.',tx:'Mengobati penyebab (hipertensi pulmonal, heartworm) dan gagal jantung kanan sesuai dokter hewan.'},
+{k:'vsd',n:'Defek septum ventrikel (VSD)',g:'Murmur sistolik',t:'s',shape:'holo',pmi:'T',bp:190,gr:4,sp:['anjing','kucing','sapi','kuda'],
+ wkt:'Holosistolik, keras, kualitas kasar.',lok:'Sternal kanan (ruang antariga 3–4 kanan), tepat di bawah katup trikuspid. Sering ada thrill.',tampil:'Bunyi kasar dan keras, paling keras di kanan, kadang di kiri juga.',why:'Lubang di septum ventrikel memungkinkan darah ventrikel kiri (tekanan tinggi) menyemprot ke ventrikel kanan saat sistol (shunt kiri-ke-kanan). Aliran bertekanan tinggi melalui lubang kecil sangat turbulen.',lain:'Defek kecil: hewan tanpa gejala dengan murmur keras; defek besar: gagal jantung atau sindrom Eisenmenger.',dx:'Ekokardiografi (ukuran lubang dan arah shunt).',tx:'Defek kecil dipantau; defek besar dapat ditutup oleh spesialis (kateter atau bedah).'},
+{k:'as',n:'Stenosis aorta (subaorta)',g:'Murmur sistolik',t:'s',shape:'ejek',pmi:'A',bp:220,gr:4,sp:['anjing','kucing','kuda'],
+ wkt:'Ejeksi sistolik (crescendo-decrescendo, "belah ketupat"), S1 terdengar jelas dulu lalu murmur naik dan turun sebelum S2.',lok:'Basis kiri (ruang antariga 4), menjalar ke arteri karotis dan sering ke dada kanan.',tampil:'Bunyi kasar menyembur yang naik lalu turun; terdengar di leher.',why:'Cincin fibrosa di bawah katup aorta menyempitkan jalur ejeksi (Golden Retriever, Boxer, Newfoundland). Darah memancar cepat melalui lubang sempit.',lain:'Denyut femoralis lemah dan lambat (pulsus parvus et tardus), sinkop, risiko aritmia dan kematian mendadak.',dx:'Ekokardiografi Doppler (gradien tekanan), EKG.',tx:'Ditetapkan dokter hewan; terapi medis seperti β-blocker pada kasus berat.'},
+{k:'ps',n:'Stenosis pulmonal',g:'Murmur sistolik',t:'s',shape:'ejek',pmi:'P',bp:200,gr:4,sp:['anjing','kucing'],
+ wkt:'Ejeksi sistolik crescendo-decrescendo.',lok:'Basis kiri (ruang antariga 3), jarang menjalar ke karotis; S2 sering pecah.',tampil:'Bunyi menyembur di basis kiri depan, sering disertai thrill.',why:'Katup pulmonal menyempit (bulldog, Beagle, terrier). Ventrikel kanan bekerja keras sehingga menjadi hipertrofi konsentris.',lain:'Hipertrofi ventrikel kanan, sinkop, asites pada kasus berat.',dx:'Ekokardiografi Doppler (gradien > 50 mmHg bermakna).',tx:'Balon valvuloplasti oleh spesialis pada kasus sedang–berat.'},
+{k:'pda',n:'Duktus arteriosus persisten (PDA)',g:'Murmur kontinu',t:'c',pmi:'PD',bp:250,gr:4,sp:['anjing','kucing','kuda','sapi'],
+ wkt:'Kontinu: mulai pada S1, mencapai puncak sekitar S2, lalu mereda sepanjang diastol ("mesin", machinery).',lok:'Basis kiri tinggi (ruang antariga 2–3, dekat katup pulmonal); thrill kontinu pada basis.',tampil:'"Whooosh-whoosh" tanpa jeda yang jelas; S1 dan S2 samar.',why:'Duktus yang seharusnya menutup setelah lahir tetap terbuka sehingga darah mengalir dari aorta (tekanan lebih tinggi) ke arteri pulmonal sepanjang siklus; aliran berjalan di sistol dan diastol sehingga bunyinya kontinu.',lain:'Denyut femoralis meloncat (bounding), dilatasi atrium dan ventrikel kiri, gagal jantung kiri. Pudel, Maltese, German Shepherd.',dx:'Ekokardiografi Doppler.',tx:'Penutupan duktus (kateter atau ligasi bedah) sedini mungkin oleh spesialis.'},
+{k:'ar',n:'Regurgitasi aorta',g:'Murmur diastolik',t:'d',shape:'edec',pmi:'A',bp:160,gr:3,sp:['anjing','kuda'],
+ wkt:'Diastolik awal: mulai saat S2, keras lalu mereda (decrescendo), nada tinggi, "tiupan".',lok:'Basis kiri (ruang antariga 4), menjalar ke apeks kiri.',tampil:'Tiupan lembut segera setelah S2; mudah terlewat bila tidak mendengarkan diastol.',why:'Katup aorta tidak menutup rapat (endokarditis bakteri, degenerasi pada kuda, defek VSD) sehingga darah mengalir balik dari aorta ke ventrikel kiri saat diastol.',lain:'Denyut kuat meloncat; riwayat endokarditis: demam, pincang bergantian.',dx:'Ekokardiografi Doppler, kultur darah bila curiga endokarditis.',tx:'Antibiotik jangka panjang pada endokarditis; terapi gagal jantung sesuai dokter hewan.'},
+{k:'ms',n:'Stenosis mitral',g:'Murmur diastolik',t:'d',shape:'rumble',pmi:'M',bp:90,gr:2,sp:['kucing','anjing'],
+ wkt:'Diastolik, gemuruh (rumble) nada rendah, sering presistolik (crescendo menjelang S1); sering ada S1 keras.',lok:'Apeks kiri; paling jelas dengan bel.',tampil:'Gemuruh rendah sebelum S1: "lub–dub–rrrr". Gunakan sisi bel stetoskop.',why:'Katup mitral menyempit sehingga pengisian ventrikel kiri terhambat; aliran melewati lubang sempit saat diastol menggemuruh. Jarang pada hewan; lebih sering kongenital.',lain:'Atrium kiri membesar, edema paru, fibrilasi atrium.',dx:'Ekokardiografi.',tx:'Ditetapkan dokter hewan; diuretik dan kontrol frekuensi.'},
+{k:'hcm',n:'Kardiomiopati hipertrofik kucing (HCM): gallop S4 + murmur dinamis',g:'Bunyi ekstra',t:'x',extra:'s4',shape:'ejek',pmi:'M',bp:180,gr:2,sp:['kucing'],
+ wkt:'Gallop: bunyi ekstra S4 tepat sebelum S1 ("ta-lub-dub"); murmur sistolik ejeksi lembut yang bisa berubah dengan ketenangan.',lok:'Parasternal kiri apeks dan basis (SAM katup mitral).',tampil:'Irama tiga bunyi (ta-lub-dub). Pada kucing yang stres murmur bisa lebih keras dan hilang saat tenang.',why:'Dinding ventrikel kiri menebal dan kaku sehingga pengisian di akhir diastol (kontraksi atrium) menabrak ventrikel kaku, menimbulkan S4. Septum menebal dapat menarik daun mitral ke jalur ejeksi (SAM).',lain:'Dapat tanpa gejala sampai tromboemboli (kaki belakang lumpuh mendadak), napas cepat, efusi pleura.',dx:'Ekokardiografi (tebal dinding > 6 mm), NT-proBNP, tekanan darah, T4 (hipertiroid).',tx:'Ditetapkan dokter hewan menurut stadium (ACVIM); pencegahan tromboemboli pada kasus tertentu.'},
+{k:'dcm',n:'Kardiomiopati dilatasi (DCM): gallop S3',g:'Bunyi ekstra',t:'x',extra:'s3',shape:'holo',pmi:'M',bp:140,gr:1,sp:['anjing'],
+ wkt:'Gallop S3 setelah S2 ("lub-dub-ta"), murmur regurgitasi mitral lembut, takikardia dan irama tidak teratur.',lok:'Apeks kiri (S3 dengan bel).',tampil:'Irama berlari seperti derap kuda (ven-tri-cu-lar); murmur sistolik lembut.',why:'Ventrikel melebar dan melemah (Doberman, Great Dane); pengisian cepat awal diastol menabrak ventrikel yang sudah penuh sehingga menimbulkan S3.',lain:'Intoleransi latihan, sinkop, aritmia (VPC, fibrilasi atrium).',dx:'Ekokardiografi, EKG/Holter, tes genetik pada Doberman.',tx:'Ditetapkan dokter hewan: pimobendan, diuretik, antiaritmia.',hrx:1.25},
+{k:'af',n:'Fibrilasi atrium',g:'Gangguan irama',t:'i',pmi:'M',gr:0,sp:['anjing','kuda','kucing'],
+ wkt:'Tidak teratur sama sekali (irregularly irregular); intensitas S1 berubah-ubah; takikardia pada anjing.',lok:'Seluruh area jantung; denyut femoralis tidak sinkron dengan S1 (pulse deficit).',tampil:'Irama kacau seperti hujan, tanpa pola.',why:'Atrium berkontraksi tidak terkoordinasi (banyak sirkuit re-entry) sehingga simpul AV menyalurkan impuls secara acak; pengisian ventrikel berbeda tiap denyut.',lain:'Pulse deficit, sering sekunder terhadap penyakit atrium (DCM, MR berat). Kuda atletik: intoleransi latihan.',dx:'EKG (tidak ada gelombang P, interval R–R acak).',tx:'Kontrol frekuensi (diltiazem, digoxin) atau kardioversi pada kuda, sesuai dokter hewan.',hrx:1.6},
+{k:'eff',n:'Efusi perikardium / tamponade jantung',g:'Bunyi teredam',t:'m',pmi:'M',gr:0,sp:['anjing','kucing'],
+ wkt:'Bunyi jantung jauh dan teredam (muffled), S1 dan S2 samar.',lok:'Seluruh area; lebih lemah dibanding anjing sehat.',tampil:'Seperti mendengar dari balik bantal. Denyut lemah dan cepat.',why:'Cairan di kantung perikardium meredam bunyi dan menekan jantung kanan sehingga pengisian terganggu (tamponade). Penyebab umum: tumor atrium kanan (hemangiosarkoma), idiopatik, gagal jantung.',lain:'Pulsus paradoxus, vena jugularis menonjol, asites, lemas.',dx:'Ekokardiografi (cairan hitam mengelilingi jantung), radiografi (siluet globoid), EKG (alternans listrik).',tx:'Perikardiosentesis darurat oleh dokter hewan, lalu terapi penyebab.',hrx:1.25},
+{k:'sp2',n:'S2 terpecah (hipertensi pulmonal / dirofilariasis)',g:'Bunyi ekstra',t:'x',extra:'sp2',pmi:'P',gr:0,sp:['anjing'],
+ wkt:'S2 terdengar terpecah menjadi dua komponen ("lub-d-dub"): penutupan katup aorta lalu pulmonal.',lok:'Basis kiri (ruang antariga 2–3).',tampil:'Bunyi kedua tampak "terbelah" menjadi "dub" ganda.',why:'Tekanan arteri pulmonal tinggi menunda penutupan katup pulmonal sehingga dua komponen S2 terpisah. Biasanya karena dirofilariasis (heartworm) atau penyakit paru kronis.',lain:'Batuk, intoleransi latihan, sinkop; sering disertai regurgitasi trikuspid.',dx:'Ekokardiografi (estimasi tekanan pulmonal), tes antigen heartworm, radiografi.',tx:'Mengobati penyebab; ditetapkan dokter hewan.'},
+{k:'phys',n:'Murmur fisiologis / aliran (anak hewan, anemia)',g:'Murmur sistolik',t:'s',shape:'ejek',pmi:'P',bp:240,gr:2,sp:['anjing','kucing','kuda','sapi'],
+ wkt:'Sistolik lembut, grade rendah (I–II), berubah dengan frekuensi jantung; S1 dan S2 normal.',lok:'Basis kiri; tidak ada thrill.',tampil:'Tiupan lembut yang bervariasi dan sering hilang saat hewan tenang.',why:'Aliran darah kencang melalui katup normal pada anak hewan, anemia, demam, atau takikardia (murmur aliran/fungsional). Tidak ada kelainan struktur.',lain:'Anak anjing sering menghilang pada umur 4–6 bulan; bila menetap, selidiki penyakit jantung kongenital.',dx:'Ulangi auskultasi, pemeriksaan PCV bila curiga anemia, ekokardiografi bila menetap.',tx:'Tidak perlu; atasi penyebab (anemia, demam).'},
+{k:'horse',n:'Kuda sehat: S3 dan S4 + blok AV derajat dua',g:'Normal (kuda)',t:'x',extra:'s34',pmi:'M',gr:0,sp:['kuda'],
+ wkt:'Empat bunyi ("ta-LUB-DUB-ta"): S4 sebelum S1 dan S3 setelah S2; kadang denyut hilang (blok AV derajat II, tanpa S1-S2 pada siklus itu).',lok:'Apeks kiri (ruang antariga 4–5), bel mudah memperlihatkan S3 dan S4.',tampil:'Irama tiga atau empat bunyi dengan jeda; hilang saat kuda berolahraga.',why:'Kuda memiliki tonus vagal tinggi saat istirahat; blok AV derajat dua fisiologis dan S3/S4 adalah variasi normal dan hilang bila frekuensi naik.',lain:'Kuda sehat dan atletik; kelainan nyata bila blok menetap setelah berolahraga.',dx:'EKG dan uji latih bila ragu.',tx:'Tidak perlu pada kondisi fisiologis.',hrx:1,drop:1}
+];
+const PM={M:[218,205,'Katup mitral (apeks kiri, ruang antariga 5)','L'],A:[188,178,'Katup aorta (basis kiri, ruang antariga 4)','L'],P:[166,205,'Katup pulmonal (basis kiri, ruang antariga 3)','L'],PD:[160,160,'Basis kiri tinggi (ruang antariga 2–3, area duktus)','L'],T:[205,198,'Katup trikuspid (sisi kanan, ruang antariga 3–5)','R']};
+const valves={L:['M','A','P'],R:['T']};
+let ctx=null,srcs=[],gA,gB,gM,flt,master,cur=C[0],sp='anjing',grade=3,side='L',ft='all',pos={x:200,y:200},t0=0,len=1,play=false,quiz=null,score=[0,0],evt=[],dispBuf=null;
+host.innerHTML=`<style>
+#tab-kardio .kg{display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(300px,1fr);gap:14px;align-items:start}#tab-kardio .cd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+#tab-kardio h3{margin:0 0 6px}#tab-kardio .lg{display:flex;flex-direction:column;gap:3px;max-height:340px;overflow:auto;margin-top:6px}
+#tab-kardio .lg button,#tab-kardio .row button{border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px;text-align:left}
+#tab-kardio .lg button.on,#tab-kardio .row button.on{background:var(--ac);color:#fff;border-color:var(--ac)}#tab-kardio .lg .gh{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:6px 0 1px}
+#tab-kardio .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}#tab-kardio .big{font-size:15px;padding:8px 16px!important;font-weight:700}
+#tab-kardio svg{width:100%;height:auto;background:var(--card2);border-radius:10px;touch-action:none}#tab-kardio canvas{width:100%;border-radius:10px;background:var(--card2)}
+#tab-kardio table{border-collapse:collapse;width:100%;font-size:12.5px}#tab-kardio th,#tab-kardio td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}#tab-kardio th{background:var(--card2)}
+#tab-kardio .inf p{font-size:13.5px;line-height:1.55;margin:3px 0}#tab-kardio .inf b.k{color:var(--ac)}
+#tab-kardio details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}#tab-kardio summary{cursor:pointer;padding:9px 14px;font-weight:700}#tab-kardio details>div{padding:2px 14px 12px;font-size:13px}
+@media(max-width:820px){#tab-kardio .kg{grid-template-columns:1fr}}</style>
+<h2 style="margin:0 0 4px">Kardiologi: dengarkan jantung dengan stetoskop</h2>
+<p class="muted" style="margin-top:0">Pilih spesies dan kelainan, geser stetoskop di dada, lalu tekan Dengarkan. Pakai headphone. Suara dibuat dengan sintesis (simulasi pendidikan, bukan rekaman pasien); keterampilan auskultasi nyata tetap butuh latihan pada hewan sebenarnya.</p>
+<div class="kg"><div>
+<div class="cd"><div class="row"><label>Spesies <select id="kd-sp"></select></label><button class="b big" id="kd-play">▶ Dengarkan</button><button class="b" id="kd-quiz">Tebak bunyi</button></div>
+<div class="row"><span>Stetoskop:</span><button data-f="all" class="on">Campuran</button><button data-f="dia">Diafragma (nada tinggi)</button><button data-f="bell">Bel (nada rendah)</button><label style="margin-left:auto">Volume <input type="range" id="kd-vol" min="0" max="100" value="70" style="width:90px"></label></div>
+<div class="row"><label>Grade murmur <input type="range" id="kd-gr" min="1" max="6" value="3" style="width:110px"> <b id="kd-grv">3/6</b></label><span class="muted" id="kd-hr"></span></div>
+<div class="row"><span>Sisi dada:</span><button data-s="L" class="on">Kiri</button><button data-s="R">Kanan</button><span class="muted">Seret bulatan stetoskop ke area katup.</span></div>
+<svg id="kd-sv" viewBox="0 0 400 300" role="img" aria-label="Dada anjing dengan area auskultasi"></svg>
+<p class="muted" id="kd-pos" style="margin:4px 0 0"></p></div>
+<div class="cd"><h3>Fonokardiogram</h3><canvas id="kd-cv" width="620" height="170"></canvas><p class="muted" style="margin:4px 0 0">Garis tegak biru = S1, jingga = S2. Area diwarnai tipis: sistol (biru muda) dan diastol (kuning muda). Murmur tampak sebagai getaran rapat di antara bunyi.</p></div>
+</div><div>
+<div class="cd"><h3>Pilih kelainan</h3><div class="lg" id="kd-list"></div></div>
+<div class="cd inf" id="kd-inf"></div>
+</div></div>
+<details><summary>Grade murmur I–VI dan urutan menilai murmur</summary><div><table><tr><th>Grade</th><th>Artinya</th></tr><tr><td>I</td><td>Sangat lembut, baru terdengar di ruangan sunyi setelah beberapa saat</td></tr><tr><td>II</td><td>Lembut tetapi segera terdengar</td></tr><tr><td>III</td><td>Sedang, mudah terdengar, tanpa thrill</td></tr><tr><td>IV</td><td>Keras, tanpa thrill</td></tr><tr><td>V</td><td>Keras dengan thrill (getaran teraba di dada)</td></tr><tr><td>VI</td><td>Sangat keras; terdengar bahkan dengan stetoskop sedikit diangkat dari dada, thrill jelas</td></tr></table><ol><li><b>Frekuensi dan irama</b> (cepat/lambat, teratur/tidak) sambil meraba denyut femoralis.</li><li><b>S1 dan S2</b>: ada, jelas, terpecah?</li><li><b>Bunyi ekstra</b>: S3, S4, klik.</li><li><b>Murmur</b>: waktu (sistol/diastol/kontinu) → grade → titik intensitas maksimum (PMI) → penjalaran → bentuk (plateau, belah ketupat, decrescendo) → kualitas (tiupan, kasar, gemuruh).</li><li>Samakan dengan denyut, gejala, dan tekanan darah; konfirmasi dengan ekokardiografi.</li></ol></div></details>
+<details open><summary>Cara membedakan murmur (ringkasan)</summary><div><table><tr><th>Waktu</th><th>Bentuk</th><th>PMI</th><th>Contoh</th></tr><tr><td>Sistolik holosistolik</td><td>Plateau, S1 tertutup</td><td>Apeks kiri / sternal kanan / apeks kanan</td><td>Regurgitasi mitral, VSD, regurgitasi trikuspid</td></tr><tr><td>Sistolik ejeksi</td><td>Belah ketupat, S1 jelas</td><td>Basis kiri</td><td>Stenosis aorta, stenosis pulmonal, murmur fisiologis</td></tr><tr><td>Diastolik awal</td><td>Decrescendo setelah S2</td><td>Basis kiri</td><td>Regurgitasi aorta</td></tr><tr><td>Diastolik gemuruh</td><td>Nada rendah mendekati S1</td><td>Apeks kiri (bel)</td><td>Stenosis mitral</td></tr><tr><td>Kontinu</td><td>Tidak ada jeda; puncak di S2</td><td>Basis kiri tinggi</td><td>PDA</td></tr><tr><td>Bunyi ekstra</td><td>S3 setelah S2; S4 sebelum S1</td><td>Apeks (bel)</td><td>DCM (S3), HCM kucing (S4), kuda sehat</td></tr><tr><td>Teredam</td><td>S1 dan S2 samar</td><td>Seluruh dada</td><td>Efusi perikardium</td></tr><tr><td>Tidak teratur</td><td>Tanpa pola</td><td>—</td><td>Fibrilasi atrium</td></tr></table></div></details>
+<details><summary>Sumber</summary><div><ol><li>Ettinger SJ, Feldman EC, Côté E (eds.). <i>Textbook of Veterinary Internal Medicine</i>, 8th ed. Elsevier.</li><li>Kittleson MD, Kienle RD. <i>Small Animal Cardiovascular Medicine</i>, 2nd ed. Mosby.</li><li>Keene BW, et al. ACVIM consensus guidelines for the diagnosis and treatment of myxomatous mitral valve disease in dogs. <i>J Vet Intern Med</i> 2019;33:1127–40.</li><li>Luis Fuentes V, et al. ACVIM consensus statement: classification and diagnosis of cardiomyopathies in cats. <i>J Vet Intern Med</i> 2020;34:1062–77.</li><li>Reef VB, Marr CM. <i>Cardiology of the Horse</i>, 2nd ed. Saunders.</li><li>Bickley LS. <i>Bates' Guide to Physical Examination</i> (konsep auskultasi dan grading murmur).</li></ol><p>Terapi yang disebut bersifat umum untuk pembelajaran; dosis dan pilihan obat ditentukan dokter hewan yang memeriksa.</p></div></details>`;
+// ---------- sintesis ----------
+const SR=8000;
+function bp(x,f,q){const w=2*Math.PI*f/SR,al=Math.sin(w)/(2*q),b0=al,b2=-al,a0=1+al,a1=-2*Math.cos(w),a2=1-al;let x1=0,x2=0,y1=0,y2=0;const o=new Float32Array(x.length);for(let i=0;i<x.length;i++){const y=(b0*x[i]+b2*x2-a1*y1-a2*y2)/a0;x2=x1;x1=x[i];y2=y1;y1=y;o[i]=y;}return o;}
+function thump(b,t,f,dur,amp){const s=Math.floor(t*SR),n=Math.floor(dur*SR);for(let i=0;i<n;i++){const j=s+i;if(j>=b.length)j-=b.length;const x=i/SR,e=Math.exp(-x/(dur*.28))*(1-Math.exp(-x/.004));b[j%b.length]+=amp*e*(Math.sin(2*Math.PI*f*x)+.35*Math.sin(2*Math.PI*f*1.9*x+.6));}}
+function rnd(){return Math.random()*2-1;}
+function build(c,hr){
+ const T0=60/hr,nb=Math.max(4,Math.round(8/T0)),beats=[];let t=0;
+ for(let i=0;i<nb;i++){let T=T0;if(c.k==='af')T=T0*(.55+Math.random()*.9);beats.push({t,T});t+=T;}
+ const L=t,N=Math.round(L*SR),A=new Float32Array(N),B=new Float32Array(N),Mu=new Float32Array(N);evt=[];
+ beats.forEach((b,i)=>{
+  const sys=Math.min(.22,Math.max(.12,b.T*.36)),skip=c.drop&&i%4===3;
+  let a1=c.k==='af'?.5+Math.random()*.5:1,a2=1;if(c.t==='m'){a1*=.28;a2*=.24;}
+  if(c.k==='mr'||c.k==='tr'||c.k==='vsd')a1*=.7;
+  if(!skip){thump(A,b.t,62,.11,.85*a1);thump(B,b.t+sys,92,.08,.7*a2);evt.push({t:b.t,k:1},{t:b.t+sys,k:2});}
+  if(c.extra==='s4'||c.extra==='s34')thump(A,b.t-.11,34,.1,.34);
+  if(c.extra==='s3'||c.extra==='s34')thump(B,b.t+sys+.14,38,.1,.38);
+  if(c.extra==='sp2')thump(B,b.t+sys+.055,84,.07,.55);
+  if(c.t==='s'||c.t==='d'||c.t==='c'){const dia=b.T-sys,env=new Float32Array(Math.floor(b.T*SR));const sh=c.shape||'';
+   for(let k=0;k<env.length;k++){const x=k/SR;let e=0;
+    if(c.t==='c'){e=x<sys?.5+.5*(x/sys):Math.max(0,1-.85*(x-sys)/(dia*.9));}
+    else if(sh==='holo'){e=(x>.025&&x<sys-.01)?Math.min(1,(x-.025)/.02,(sys-.01-x)/.02):0;}
+    else if(sh==='ejek'){e=(x>.03&&x<sys-.015)?Math.pow(Math.sin(Math.PI*(x-.03)/(sys-.045)),1.3):0;}
+    else if(sh==='edec'){e=x>sys+.02?Math.max(0,1-(x-sys-.02)/(dia*.5)):0;}
+    else if(sh==='rumble'){const y=(x-sys-dia*.28)/(dia*.72);e=y>0?(y<.6?.35+.2*y:.5+1.2*(y-.6)):0;}
+    env[k]=e;}
+   const st=Math.floor(b.t*SR);for(let k=0;k<env.length;k++){Mu[(st+k)%N]+=rnd()*env[k];}}
+ });
+ if(c.t==='s'||c.t==='d'||c.t==='c'){const f=c.bp||150,q=c.shape==='rumble'?1.6:1.2;const y=bp(Mu,f,q);for(let i=0;i<N;i++)Mu[i]=y[i];}
+ let mx=0;for(let i=0;i<N;i++)mx=Math.max(mx,Math.abs(A[i]),Math.abs(B[i]));if(mx>1){for(let i=0;i<N;i++){A[i]/=mx;B[i]/=mx;}}
+ let mm=0;for(let i=0;i<N;i++)mm=Math.max(mm,Math.abs(Mu[i]));if(mm>0)for(let i=0;i<N;i++)Mu[i]/=mm;
+ return {A,B,Mu,L,beats};
+}
+const GM=[0,.07,.14,.24,.4,.65,.95];
+let snd=null;
+function actualHr(){const b=SP[sp];return Math.round(b.hr*(cur.hrx||1));}
+function regen(){snd=build(cur,actualHr());$('#kd-hr').textContent='Frekuensi simulasi ± '+actualHr()+'/menit. '+SP[sp].note;drawWave();if(play)start();}
+function ensureCtx(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();master=ctx.createGain();flt=ctx.createBiquadFilter();flt.connect(master);master.connect(ctx.destination);gA=ctx.createGain();gB=ctx.createGain();gM=ctx.createGain();gA.connect(flt);gB.connect(flt);gM.connect(flt);}if(ctx.state==='suspended')ctx.resume();return true;}
+function mk(a){const b=ctx.createBuffer(1,a.length,SR);b.copyToChannel(a,0);const s=ctx.createBufferSource();s.buffer=b;s.loop=true;return s;}
+function applyGains(){if(!ctx)return;const [sx,sy,,]=[pos.x,pos.y];let best=null,bd=1e9;Object.keys(PM).forEach(k=>{const p=PM[k];if(p[3]!==side)return;const d=Math.hypot(p[0]-sx,p[1]-sy);if(d<bd){bd=d;best=k;}});
+ const near=Math.exp(-Math.pow(bd/70,2));let a=.35+.65*near,b2=a;if(best==='M'||best==='T'){a=.35+.65*near;b2=.25+.4*near;}if(best==='A'||best==='P'||best==='PD'){a=.25+.35*near;b2=.35+.65*near;}
+ const target=PM[cur.pmi]||PM.M;let mg=0;if(target[3]===side||cur.k==='vsd'){const d=Math.hypot(target[0]-sx,target[1]-sy),R=34+grade*12;mg=Math.exp(-Math.pow(d/R,2));}
+ if(cur.k==='vsd'&&side==='L'){const d=Math.hypot(PM.T[0]-sx,PM.T[1]-sy);mg*=.45;}
+ if(cur.k==='eff'){a*=.5;b2*=.5;}
+ const m=GM[grade]*(cur.gr?1:0);const now=ctx.currentTime;gA.gain.setTargetAtTime(a,now,.03);gB.gain.setTargetAtTime(b2,now,.03);gM.gain.setTargetAtTime(m*mg*1.6,now,.03);
+ flt.type=ft==='bell'?'lowpass':ft==='dia'?'highpass':'allpass';flt.frequency.value=ft==='bell'?150:110;flt.Q.value=.7;master.gain.setTargetAtTime(+$('#kd-vol').value/100*1.4,now,.03);
+ $('#kd-pos').textContent=(best?('Dekat: '+PM[best][2]):'')+(cur.k!=='normal'&&cur.gr?(mg>.5?' · murmur terdengar jelas di titik ini':mg>.15?' · murmur samar di titik ini':' · murmur hampir tidak terdengar di sini; geser ke PMI'):'');}
+function start(){if(!ensureCtx())return;stop(true);const A=mk(snd.A),B=mk(snd.B),M=mk(snd.Mu);A.connect(gA);B.connect(gB);M.connect(gM);const t=ctx.currentTime+.05;[A,B,M].forEach(s=>s.start(t));srcs=[A,B,M];t0=t;len=snd.L;play=true;applyGains();$('#kd-play').textContent='■ Berhenti';$('#kd-play').classList.add('on');loop();}
+function stop(keep){srcs.forEach(s=>{try{s.stop();}catch(e){}});srcs=[];if(!keep){play=false;$('#kd-play').textContent='▶ Dengarkan';$('#kd-play').classList.remove('on');}}
+// ---------- tampilan ----------
+const sv=$('#kd-sv');
+function drawSv(){const rib=[0,1,2,3,4,5,6,7].map(i=>`<path d="M${70+i*30} 40 Q${95+i*30} 150 ${150+i*14} 252" stroke="#b9a99a" stroke-width="5" fill="none" opacity=".75"/>`).join('');
+ const lab=[3,4,5,6].map((n,i)=>`<text x="${108+i*30}" y="38" font-size="10" fill="currentColor" opacity=".6">${n}</text>`).join('');
+ const vs=Object.keys(PM).filter(k=>PM[k][3]===side).map(k=>{const p=PM[k];const pm=cur.pmi===k&&cur.gr&&!(quiz&&!quiz.done);return `<circle cx="${p[0]}" cy="${p[1]}" r="${pm?20:13}" fill="${pm?'rgba(255,90,70,.28)':'rgba(70,130,220,.16)'}" stroke="${pm?'#e0503c':'#4c7fc0'}" stroke-dasharray="3 3"/><text x="${p[0]}" y="${p[1]-(pm?24:17)}" text-anchor="middle" font-size="10" fill="currentColor">${({M:'Mitral',A:'Aorta',P:'Pulmonal',PD:'PDA',T:'Trikuspid'})[k]}</text>`;}).join('');
+ const vsd=(cur.k==='vsd'&&side==='L')?'':'';
+ sv.innerHTML=`<path d="M40 70 Q40 20 200 24 Q360 30 360 130 Q360 250 230 262 Q90 268 40 190Z" fill="rgba(230,190,160,.25)" stroke="currentColor" stroke-width="1.5" opacity=".9"/>${rib}${lab}<rect x="60" y="256" width="250" height="6" rx="3" fill="#a79886"/><text x="62" y="278" font-size="10" fill="currentColor" opacity=".7">Sternum</text><text x="320" y="60" font-size="11" fill="currentColor" opacity=".7">${side==='L'?'Sisi kiri':'Sisi kanan'}</text><text x="80" y="22" font-size="10" fill="currentColor" opacity=".6">Dorsal</text><path d="M130 232 q30 22 70 14" stroke="#a79886" stroke-width="3" fill="none"/><text x="130" y="226" font-size="9" fill="currentColor" opacity=".6">siku</text>${vs}${vsd}<g id="kd-st" style="cursor:grab"><circle cx="${pos.x}" cy="${pos.y}" r="15" fill="#d8dde6" stroke="#4a5568" stroke-width="3"/><circle cx="${pos.x}" cy="${pos.y}" r="7" fill="#7b8697"/></g>`;
+ const st=$('#kd-st');let drag=false;const pt=e=>{const r=sv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*400,y:(e.clientY-r.top)/r.height*300};};
+ const mv=e=>{if(!drag)return;const p=pt(e);pos={x:Math.max(30,Math.min(370,p.x)),y:Math.max(30,Math.min(270,p.y))};const g=$('#kd-st');g.innerHTML=`<circle cx="${pos.x}" cy="${pos.y}" r="15" fill="#d8dde6" stroke="#4a5568" stroke-width="3"/><circle cx="${pos.x}" cy="${pos.y}" r="7" fill="#7b8697"/>`;applyGains();};
+ sv.onpointerdown=e=>{drag=true;sv.setPointerCapture(e.pointerId);mv(e);};sv.onpointermove=mv;sv.onpointerup=()=>{drag=false;};
+ applyGains();}
+const cv=$('#kd-cv'),cx=cv.getContext('2d');let raf=0;
+function drawWave(){const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);if(!snd)return;const dur=Math.min(snd.L,3.2),n=Math.floor(dur*SR),mid=H/2,css=getComputedStyle(document.documentElement);
+ const bt=snd.beats.filter(b=>b.t<dur);bt.forEach(b=>{const sys=Math.min(.22,Math.max(.12,b.T*.36)),x0=b.t/dur*W,x1=(b.t+sys)/dur*W,x2=(b.t+b.T)/dur*W;cx.fillStyle='rgba(120,170,230,.16)';cx.fillRect(x0,0,x1-x0,H);cx.fillStyle='rgba(240,200,90,.14)';cx.fillRect(x1,0,x2-x1,H);});
+ cx.strokeStyle=css.getPropertyValue('--tx')||'#223';cx.lineWidth=1;cx.beginPath();const gm=(cur.gr?GM[grade]:0)*1.6;
+ for(let px=0;px<W;px++){const i0=Math.floor(px/W*n),i1=Math.floor((px+1)/W*n);let mn=0,mxv=0;for(let i=i0;i<i1&&i<snd.A.length;i++){const v=snd.A[i]*.8+snd.B[i]*.8+snd.Mu[i]*gm;if(v<mn)mn=v;if(v>mxv)mxv=v;}cx.moveTo(px,mid-mxv*mid*.9);cx.lineTo(px,mid-mn*mid*.9);}cx.stroke();
+ evt.filter(e=>e.t<dur).forEach(e=>{cx.strokeStyle=e.k===1?'#3b73d6':'#e08a1c';cx.lineWidth=2;cx.beginPath();cx.moveTo(e.t/dur*W,2);cx.lineTo(e.t/dur*W,16);cx.stroke();cx.fillStyle=e.k===1?'#3b73d6':'#e08a1c';cx.font='bold 11px sans-serif';cx.fillText('S'+e.k,e.t/dur*W+3,28);});
+ dispDur=dur;}
+let dispDur=3;
+function loop(){cancelAnimationFrame(raf);if(!play)return;const el=((ctx.currentTime-t0)%len+len)%len;drawWave();const W=cv.width,x=(el%dispDur)/dispDur*W;cx.strokeStyle='#d33';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,cv.height);cx.stroke();raf=requestAnimationFrame(loop);}
+function info(){const c=cur,q=quiz&&!quiz.done;if(q){$('#kd-inf').innerHTML=`<h3>Tebak bunyi</h3><p>Skor ${score[0]}/${score[1]}. Letakkan stetoskop di PMI (sudah otomatis) dan dengarkan. Ini kelainan apa?</p><div class="lg">${quiz.opts.map(k=>`<button data-q="${k}">${C.find(x=>x.k===k).n}</button>`).join('')}</div><p class="muted">Tombol di daftar kiri dikunci selama kuis. Tekan "Tebak bunyi" lagi untuk soal baru.</p>`;$$('[data-q]',$('#kd-inf')).forEach(b=>b.onclick=()=>{score[1]++;const ok=b.dataset.q===quiz.target;if(ok)score[0]++;quiz.done=true;cur=C.find(x=>x.k===quiz.target);info();pick(cur.k,true);});return;}
+ const pm=PM[c.pmi]||PM.M;
+ $('#kd-inf').innerHTML=`<h3>${c.n}</h3>${quiz&&quiz.done?`<p><b>${quiz.opts.length&&score[1]?'Skor '+score[0]+'/'+score[1]:''}</b></p>`:''}<p><b class="k">Waktu dan bentuk:</b> ${c.wkt}</p><p><b class="k">Lokasi (PMI):</b> ${c.lok}${c.gr?'':''}</p><p><b class="k">Terdengar seperti:</b> ${c.tampil}</p><p><b class="k">Kenapa bunyinya begitu:</b> ${c.why}</p><p><b class="k">Tanda lain:</b> ${c.lain}</p><p><b class="k">Pemeriksaan:</b> ${c.dx}</p><p><b class="k">Penanganan umum:</b> ${c.tx}</p>`;}
+function list(){const gr={};C.filter(c=>c.sp.includes(sp)).forEach(c=>(gr[c.g]=gr[c.g]||[]).push(c));$('#kd-list').innerHTML=Object.keys(gr).map(g=>`<div class="gh">${g}</div>`+gr[g].map(c=>`<button data-k="${c.k}" class="${c.k===cur.k?'on':''}">${c.n}</button>`).join('')).join('');$$('#kd-list button').forEach(b=>b.onclick=()=>{if(quiz&&!quiz.done)return;pick(b.dataset.k);});}
+function pick(k,keepQuiz){cur=C.find(c=>c.k===k)||C[0];if(!cur.sp.includes(sp))sp=cur.sp[0];$('#kd-sp').value=sp;if(!keepQuiz)quiz=null;const p=PM[cur.pmi]||PM.M;side=p[3];$$('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===side));pos={x:p[0],y:p[1]};if(cur.k==='vsd'){side='R';pos={x:PM.T[0],y:PM.T[1]};$$('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s==='R'));}
+ grade=Math.max(1,Math.min(6,cur.gr||3));$('#kd-gr').value=grade;$('#kd-grv').textContent=grade+'/6';$('#kd-gr').disabled=!cur.gr;list();info();drawSv();regen();}
+// ---------- kontrol ----------
+$('#kd-sp').innerHTML=Object.keys(SP).map(k=>`<option value="${k}">${SP[k].n}</option>`).join('');
+$('#kd-sp').onchange=e=>{sp=e.target.value;if(!cur.sp.includes(sp))cur=C[0];quiz=null;pick(cur.k);};
+$('#kd-play').onclick=()=>{if(play){stop();}else start();};
+$('#kd-gr').oninput=e=>{grade=+e.target.value;$('#kd-grv').textContent=grade+'/6';applyGains();drawWave();};
+$('#kd-vol').oninput=applyGains;
+$$('[data-f]').forEach(b=>b.onclick=()=>{ft=b.dataset.f;$$('[data-f]').forEach(x=>x.classList.toggle('on',x===b));applyGains();});
+$$('[data-s]').forEach(b=>b.onclick=()=>{side=b.dataset.s;$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));const v=valves[side][0];pos={x:PM[v][0],y:PM[v][1]};drawSv();});
+$('#kd-quiz').onclick=()=>{const pool=C.filter(c=>c.sp.includes(sp)&&c.k!=='normal');const t=pool[Math.floor(Math.random()*pool.length)];const others=pool.filter(c=>c.k!==t.k).sort(()=>Math.random()-.5).slice(0,3);const opts=[t,...others].sort(()=>Math.random()-.5).map(c=>c.k);quiz={target:t.k,opts,done:false};
+ const save=cur;cur=t;const p=PM[t.pmi]||PM.M;side=t.k==='vsd'?'R':p[3];pos=t.k==='vsd'?{x:PM.T[0],y:PM.T[1]}:{x:p[0],y:p[1]};grade=Math.max(3,t.gr||3);$('#kd-gr').value=grade;$('#kd-grv').textContent=grade+'/6';drawSv();regen();info();$('#kd-list').querySelectorAll('button').forEach(b=>b.classList.remove('on'));start();};
+window.addEventListener('beforeunload',()=>stop());
+document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(b&&b.dataset.tab!=='kardio')stop();});
+pick('normal');
+};
 
 </script>
 <script>
