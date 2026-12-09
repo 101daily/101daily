@@ -5308,8 +5308,10 @@ function heart3d(){
   const lvc=add(inner,'lv',lathe(u=>lvF(u)*(1-P.wall*1.45),-1.0*P.len+.1,.28),M(0xe35d5d,{emissive:0x220000}),null,{nopick:1});lvc.scale.z=.82;lvc.position.set(.1,.0,0);
   // ventrikel kanan (sabit)
   const rvF=u=>.46*P.rv*Math.pow(u,.5)*(1-Math.pow(Math.max(0,(u-.8)/.2),2)*.6);
-  const rv=add(shell,'rv',lathe(rvF,-.78*P.len,.38),mRV);rv.scale.set(.58,1,1.0);rv.position.set(-.42,0,.28);rv.rotation.z=.08;
-  const rvc=add(inner,'rv',lathe(u=>rvF(u)*.74,-.7*P.len,.36),M(0x5f86d6),null,{nopick:1});rvc.scale.set(.58,1,1.0);rvc.position.set(-.42,0,.28);rvc.rotation.z=.08;
+  const rvPts=[[-.34,.42,.34],[-.5,.15,.42],[-.42,-.25*P.len,.46],[-.2,-.62*P.len,.4],[.02,-.88*P.len,.2]];
+  const rvg=AG.loft(rvPts,t=>.3*P.rv*(1-.55*t*t)*(1-Math.pow(t,6)*.7),t=>.2*(1-.7*t),20,30);
+  const rv=add(shell,'rv',rvg,mRV);
+  const rvc=add(inner,'rv',AG.loft(rvPts.map(p=>[p[0]+.02,p[1],p[2]-.06]),t=>.2*P.rv*(1-.6*t*t),t=>.12*(1-.7*t),16,24),M(0x5f86d6),null,{nopick:1});
   // atria dan aurikula
   const ra=add(shell,'ra',AG.blob(.4,.4,.36,.05,2),mA,[-.62,.55,-.08]);const raa=add(shell,'ra',AG.blob(.22,.13,.2,.05,5),mA,[-.28,.74,.34],{rot:[0,0,-.6]});
   const la=add(shell,'la',AG.blob(.44,.3,.4,.05,4),mA,[.12,.62,-.48]);const laa=add(shell,'la',AG.blob(.22,.13,.18,.05,7),mA,[.5,.7,.22],{rot:[0,0,.7]});
